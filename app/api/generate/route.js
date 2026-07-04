@@ -534,9 +534,13 @@ function buildDocument(data, lang) {
       })
       .map((key, idx) => {
         const label = fideiLabel(key) || getLabel(key)
+        // RFC always renders its row; substitute "N/A" for an empty value.
+        const rawVal = (key === 'rfc' && !String(data[key] || '').trim())
+          ? 'N/A'
+          : (data[key] || '')
         const raw = key === 'idIssuingAuth'
-          ? normalizeAuthority(data[key] || '')
-          : resolveValue(data[key] || '', lang, data.sexo)
+          ? normalizeAuthority(rawVal)
+          : resolveValue(rawVal, lang, data.sexo)
         return fieldRow(label, raw, idx % 2 === 1)
       })
 
