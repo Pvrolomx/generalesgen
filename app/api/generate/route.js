@@ -466,7 +466,7 @@ function fieldRow(label, value, shade) {
 // Secondary "subconcepto" row: dimmer label, extra left indent, always white,
 // no shade alternation. Returns null for empty values (subs never render blank).
 function subFieldRow(label, value) {
-  const m = { top: 60, bottom: 60, left: 280, right: 100 }
+  const m = { top: 60, bottom: 60, left: 420, right: 100 }
   const isEmpty = !value || !String(value).trim()
   if (isEmpty) return null
 
@@ -480,7 +480,7 @@ function subFieldRow(label, value) {
         verticalAlign: VerticalAlign.BOTTOM,
         children: [new Paragraph({
           spacing: { before: 0, after: 0 },
-          children: [new TextRun({ text: label, font: FONT, size: 15, color: '999999' })],
+          children: [new TextRun({ text: label, font: FONT, size: 15, color: '555555' })],
         })],
       }),
       new TableCell({
@@ -493,7 +493,7 @@ function subFieldRow(label, value) {
           spacing: { before: 0, after: 0 },
           children: [new TextRun({
             text: String(value),
-            font: FONT, size: 17, color: '333333',
+            font: FONT, size: 17, color: '111111',
           })],
         })],
       }),
@@ -553,20 +553,18 @@ function buildDocument(data, lang) {
   // ── CONCEPT / SUBCONCEPT GROUPS ──────────────────────────────────────
   // Built manually and merged into their sections' rows (below), so the
   // concept prints once with its subs indented beneath it.
-  const maritalGroup = () => {
+  // Each builder receives pushMain(label,value) — which advances the section's
+  // main-row shading counter — and pushSub(row) for subconcepts (no shading,
+  // no counter advance).
+  const maritalGroup = (pushMain, pushSub) => {
     const ms = data.maritalStatus
-    if (!ms || !String(ms).trim()) return []
-    const out = [fieldRow(TT('maritalStatus'), resolveValue(ms, lang, data.sexo), false)]
+    if (!ms || !String(ms).trim()) return
+    pushMain(TT('maritalStatus'), resolveValue(ms, lang, data.sexo))
     const isMarried = ms === 'Married' || ms === 'CommonLaw'
-    if (isMarried) {
-      const r = subFieldRow(TT('regimen'), resolveValue(data.maritalRegime || '', lang, data.sexo))
-      if (r) out.push(r)
-    }
-    const s = subFieldRow(TT('nombreConyuge'), data.spouseName || '')
-    if (s) out.push(s)
-    return out
+    if (isMarried) pushSub(subFieldRow(TT('regimen'), resolveValue(data.maritalRegime || '', lang, data.sexo)))
+    pushSub(subFieldRow(TT('nombreConyuge'), data.spouseName || ''))
   }
-  const idGroup = () => {
+  const idGroup = (pushMain, pushSub) => {
     const idType = resolveValue(data.idType || '', lang, data.sexo)
     const combined = [idType, data.idNumber || ''].map(v => String(v).trim()).filter(Boolean).join('  ')
     const subs = [
@@ -574,28 +572,23 @@ function buildDocument(data, lang) {
       subFieldRow(TT('vencimiento'), data.idExpiry || ''),
       subFieldRow(TT('autoridadEm'), normalizeAuthority(data.idIssuingAuth || '')),
     ].filter(Boolean)
-    if (!combined && subs.length === 0) return []
-    return [fieldRow(TT('idConcepto'), combined, false), ...subs]
+    if (!combined && subs.length === 0) return
+    pushMain(TT('idConcepto'), combined)
+    subs.forEach(pushSub)
   }
-  const migraGroup = () => {
+  const migraGroup = (pushMain, pushSub) => {
     const isForeign = !!data.nationality && data.nationality !== 'Mexicana'
     const ls = data.legalStatus
-    if (!isForeign || !ls || !String(ls).trim()) return []
-    const out = [fieldRow(TT('condMigratoria'), resolveValue(ls, lang, data.sexo), false)]
-    const r = subFieldRow(TT('numDocumento'), data.migraDocNumber || '')
-    if (r) out.push(r)
-    return out
+    if (!isForeign || !ls || !String(ls).trim()) return
+    pushMain(TT('condMigratoria'), resolveValue(ls, lang, data.sexo))
+    pushSub(subFieldRow(TT('numDocumento'), data.migraDocNumber || ''))
   }
-  const phoneGroup = () => {
+  const phoneGroup = (pushMain, pushSub) => {
     const cell = data.cellPhone || ''
-    if (!String(cell).trim()) return []
-    const out = [fieldRow(TT('telCelular'), cell, false)]
+    if (!String(cell).trim()) return
+    pushMain(TT('telCelular'), cell)
     const home = data.homePhone || ''
-    if (String(home).trim() && home !== cell) {
-      const r = subFieldRow(TT('telCasa'), home)
-      if (r) out.push(r)
-    }
-    return out
+    if (String(home).trim() && home !== cell) pushSub(subFieldRow(TT('telCasa'), home))
   }
 
   // ── SECTIONS
@@ -619,7 +612,17 @@ function buildDocument(data, lang) {
       const field = m[2] === 'Name' ? TT('fideiNameL') : TT('fideiPorcentajeL')
       return `${sub} — ${field}`
     }
-    let rows = sec.keys
+    // Shading alternates on main rows only; subconcepts don't advance the
+    // counter, so the zebra pattern stays correct when subs are interleaved.
+    const rows = []
+    let mainRowIdx = 0
+    const pushMain = (label, value) => {
+      rows.push(fieldRow(label, value, mainRowIdx % 2 === 1))
+      mainRowIdx++
+    }
+    const pushSub = (row) => { if (row) rows.push(row) }
+
+    sec.keys
       .filter(key => {
         // Hide company fields for retired/unemployed clients (ignore stale JSON).
         if (notWorking && COMPANY_KEYS.includes(key)) return false
@@ -632,7 +635,7 @@ function buildDocument(data, lang) {
         if (!SKIP_IF_EMPTY.includes(key)) return true
         return !!(data[key] && String(data[key]).trim())
       })
-      .map((key, idx) => {
+      .forEach(key => {
         const label = fideiLabel(key) || getLabel(key)
         // RFC always renders its row; substitute "N/A" for an empty value.
         const rawVal = (key === 'rfc' && !String(data[key] || '').trim())
@@ -641,13 +644,13 @@ function buildDocument(data, lang) {
         const raw = key === 'idIssuingAuth'
           ? normalizeAuthority(rawVal)
           : resolveValue(rawVal, lang, data.sexo)
-        return fieldRow(label, raw, idx % 2 === 1)
+        pushMain(label, raw)
       })
 
     // Merge manual concept/subconcept groups into the affected sections.
-    if (sec.titleKey === 'sec1') rows = rows.concat(maritalGroup())
-    else if (sec.titleKey === 'sec2') rows = rows.concat(idGroup(), migraGroup())
-    else if (sec.titleKey === 'sec4') rows = rows.concat(phoneGroup())
+    if (sec.titleKey === 'sec1') maritalGroup(pushMain, pushSub)
+    else if (sec.titleKey === 'sec2') { idGroup(pushMain, pushSub); migraGroup(pushMain, pushSub) }
+    else if (sec.titleKey === 'sec4') phoneGroup(pushMain, pushSub)
 
     // Don't emit an orphan header if every key was filtered out.
     if (rows.length === 0) return
