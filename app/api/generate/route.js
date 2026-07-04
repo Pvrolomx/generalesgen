@@ -640,6 +640,11 @@ function buildDocument(data, lang) {
   )
 
   return new Document({
+    // Embed the full payload as a custom document property so the DOCX can be
+    // re-loaded into the form later (docProps/custom.xml → generalesgen_data).
+    customProperties: [
+      { name: 'generalesgen_data', value: JSON.stringify(data) },
+    ],
     sections: [{
       properties: {
         page: {
