@@ -16,6 +16,8 @@ const TRANSLATIONS = {
   sec4: { es:'4. INFORMACIÓN DE CONTACTO', en:'4. CONTACT INFORMATION', fr:'4. COORDONNÉES' },
   sec5: { es:'5. DOMICILIO', en:'5. ADDRESS', fr:'5. ADRESSE' },
   sec6: { es:'6. OCUPACIÓN / EMPRESA', en:'6. OCCUPATION / COMPANY', fr:'6. PROFESSION / ENTREPRISE' },
+  sec6emp: { es:'6. OCUPACIÓN / EMPRESA', en:'6. OCCUPATION / COMPANY', fr:'6. PROFESSION / ENTREPRISE' },
+  sec6noemp: { es:'6. OCUPACIÓN', en:'6. OCCUPATION', fr:'6. PROFESSION' },
   sec7: { es:'7. REFERENCIA PERSONAL 1', en:'7. PERSONAL REFERENCE 1', fr:'7. RÉFÉRENCE PERSONNELLE 1' },
   sec8: { es:'8. REFERENCIA PERSONAL 2', en:'8. PERSONAL REFERENCE 2', fr:'8. RÉFÉRENCE PERSONNELLE 2' },
   sec9: { es:'9. FORMATO BÁSICO — MIGRACIÓN / INM', en:'9. INM BASIC FORM — MIGRATION', fr:'9. FORMULAIRE DE BASE — MIGRATION / INM' },
@@ -655,7 +657,11 @@ function buildDocument(data, lang) {
     // Don't emit an orphan header if every key was filtered out.
     if (rows.length === 0) return
 
-    children.push(sectionHeader(TT(sec.titleKey)))
+    // Section 6 title drops "/ EMPRESA" for retired/unemployed clients.
+    let titleKey = sec.titleKey
+    if (sec.titleKey === 'sec6') titleKey = notWorking ? 'sec6noemp' : 'sec6emp'
+
+    children.push(sectionHeader(TT(titleKey)))
     children.push(dataTable(rows), spacer(40))
   })
 
