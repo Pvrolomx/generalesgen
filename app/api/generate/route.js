@@ -471,7 +471,6 @@ function buildDocument(data, lang) {
   const TT = (key) => i18nT(key, lang)
   const getLabel = (key) => TT(LABEL_MAP[key]) || key
 
-  const today = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' })
   const children = []
 
   // ── TITLE BLOCK
@@ -499,15 +498,6 @@ function buildDocument(data, lang) {
     spacer(80),
   )
 
-  // ── FILE INFO (date + name)
-  children.push(
-    dataTable([
-      fieldRow('Fecha', today, false),
-      fieldRow('Cliente', data.fullName || '', true),
-    ]),
-    spacer(60),
-  )
-
   // ── SECTIONS
   SECTIONS.forEach((sec) => {
     // Skip optional sections if all fields are empty
@@ -516,7 +506,7 @@ function buildDocument(data, lang) {
       if (!hasData) return
     }
     // Keys that should not render an empty row (e.g. blank for Mexicans).
-    const SKIP_IF_EMPTY = ['legalStatus', 'migraDocNumber', 'ssn', 'addressAbroad', 'spouseName']
+    const SKIP_IF_EMPTY = ['legalStatus', 'migraDocNumber', 'ssn', 'addressAbroad', 'spouseName', 'idIssued', 'idExpiry', 'idIssuingAuth']
     // Company-related keys: hidden when the client is retired/unemployed, even if
     // stale values remain in the JSON from a prior "Employed" selection.
     const COMPANY_KEYS = ['occupationDetail', 'positionInCompany', 'companyName', 'companyType', 'companyPhone', 'companyAddress']
