@@ -93,6 +93,7 @@ const TRANSLATIONS = {
   numDocumento:    { es:'No. de Documento', en:'Document No.', fr:'No. de document' },
   regimen:         { es:'Régimen Matrimonial', en:'Marital Regime', fr:'Régime matrimonial' },
   nombreConyuge:   { es:'Nombre del Cónyuge', en:'Spouse Name', fr:'Nom du conjoint' },
+  sustituto:       { es:'Sustituto', en:'Substitute', fr:'Substitut' },
   // ── FIXED DOCUMENT STRINGS (institutional text only; Rolo's fixed data
   //    — cédula, name, URL — stays inline in the builder, untranslated)
   docTitle:  {
@@ -395,11 +396,9 @@ const SECTIONS = [
     optional: true,
   },
   {
+    // Substitutes built manually: one row each, "name  pct%" in the value cell.
     titleKey: 'sec10',
-    keys: ['fidei1Name','fidei1Porcentaje',
-           'fidei2Name','fidei2Porcentaje',
-           'fidei3Name','fidei3Porcentaje',
-           'fidei4Name','fidei4Porcentaje'],
+    keys: [],
     optional: true,
   },
   {
@@ -592,12 +591,28 @@ function buildDocument(data, lang) {
     const home = data.homePhone || ''
     if (String(home).trim() && home !== cell) pushSub(subFieldRow(TT('telCasa'), home))
   }
+  // One row per substitute: "name  pct%" (name only if percentage is blank).
+  const fideiGroup = (pushMain) => {
+    for (let n = 1; n <= 4; n++) {
+      const name = data[`fidei${n}Name`]
+      if (!name || !String(name).trim()) continue
+      const pct = data[`fidei${n}Porcentaje`]
+      const value = (pct != null && String(pct).trim())
+        ? `${String(name).trim()} ${String(pct).trim()}%`
+        : String(name).trim()
+      pushMain(`${TT('sustituto')} ${n}`, value)
+    }
+  }
 
   // ── SECTIONS
   SECTIONS.forEach((sec) => {
     // Skip optional sections if all fields are empty
     if (sec.optional) {
-      const hasData = sec.keys.some(k => data[k] && String(data[k]).trim())
+      // sec10 builds rows manually from fidei* keys (not in sec.keys):
+      // activate if at least one substitute name is set.
+      const hasData = sec.titleKey === 'sec10'
+        ? [1, 2, 3, 4].some(n => data[`fidei${n}Name`] && String(data[`fidei${n}Name`]).trim())
+        : sec.keys.some(k => data[k] && String(data[k]).trim())
       if (!hasData) return
     }
     // Keys that should not render an empty row (e.g. blank for Mexicans).
@@ -653,6 +668,7 @@ function buildDocument(data, lang) {
     if (sec.titleKey === 'sec1') maritalGroup(pushMain, pushSub)
     else if (sec.titleKey === 'sec2') { idGroup(pushMain, pushSub); migraGroup(pushMain, pushSub) }
     else if (sec.titleKey === 'sec4') phoneGroup(pushMain, pushSub)
+    else if (sec.titleKey === 'sec10') fideiGroup(pushMain)
 
     // Don't emit an orphan header if every key was filtered out.
     if (rows.length === 0) return
