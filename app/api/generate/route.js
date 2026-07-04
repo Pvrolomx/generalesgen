@@ -80,6 +80,17 @@ const TRANSLATIONS = {
   fideiSub:        { es:'Sustituto', en:'Substitute', fr:'Substitut' },
   fideiNameL:      { es:'Nombre', en:'Name', fr:'Nom' },
   fideiPorcentajeL:{ es:'Porcentaje de derechos', en:'Share (%)', fr:'Pourcentage' },
+  // ── Concept/subconcept group labels (sec 1, 2, 4)
+  idConcepto:      { es:'Identificación', en:'Identification', fr:'Identification' },
+  condMigratoria:  { es:'Condición Migratoria', en:'Migration Status', fr:'Statut migratoire' },
+  telCelular:      { es:'Teléfono Celular', en:'Cell Phone', fr:'Cellulaire' },
+  telCasa:         { es:'Tel. Casa', en:'Home Phone', fr:'Tél. domicile' },
+  emision:         { es:'Emisión', en:'Issued', fr:'Délivrance' },
+  vencimiento:     { es:'Vencimiento', en:'Expiry', fr:'Expiration' },
+  autoridadEm:     { es:'Autoridad Emisora', en:'Issuing Authority', fr:'Autorité émettrice' },
+  numDocumento:    { es:'No. de Documento', en:'Document No.', fr:'No. de document' },
+  regimen:         { es:'Régimen Matrimonial', en:'Marital Regime', fr:'Régime matrimonial' },
+  nombreConyuge:   { es:'Nombre del Cónyuge', en:'Spouse Name', fr:'Nom du conjoint' },
   // ── FIXED DOCUMENT STRINGS (institutional text only; Rolo's fixed data
   //    — cédula, name, URL — stays inline in the builder, untranslated)
   docTitle:  {
@@ -345,20 +356,23 @@ function normalizeAuthority(value) {
 // ─── SECTION GROUPING ────────────────────────────────────────────────
 const SECTIONS = [
   {
+    // Marital status (concept) + regime/spouse (subs) built manually as a group.
     titleKey: 'sec1',
-    keys: ['firstName', 'lastName', 'dob', 'pob', 'nationality', 'maritalStatus', 'maritalRegime', 'spouseName'],
+    keys: ['firstName', 'lastName', 'dob', 'pob', 'nationality'],
   },
   {
+    // Whole section built manually: ID concept/subs group + migration group.
     titleKey: 'sec2',
-    keys: ['idType', 'idNumber', 'idIssued', 'idExpiry', 'idIssuingAuth', 'legalStatus', 'migraDocNumber'],
+    keys: [],
   },
   {
     titleKey: 'sec3',
     keys: ['curp', 'rfc', 'ssn'],
   },
   {
+    // cellPhone (concept) + homePhone (sub, only if different) built manually.
     titleKey: 'sec4',
-    keys: ['email', 'cellPhone', 'homePhone'],
+    keys: ['email'],
   },
   {
     titleKey: 'sec5',
@@ -449,6 +463,44 @@ function fieldRow(label, value, shade) {
   })
 }
 
+// Secondary "subconcepto" row: dimmer label, extra left indent, always white,
+// no shade alternation. Returns null for empty values (subs never render blank).
+function subFieldRow(label, value) {
+  const m = { top: 60, bottom: 60, left: 280, right: 100 }
+  const isEmpty = !value || !String(value).trim()
+  if (isEmpty) return null
+
+  return new TableRow({
+    children: [
+      new TableCell({
+        width: { size: COL_LABEL, type: WidthType.DXA },
+        borders: bottomBorder(),
+        shading: { fill: WHITE, type: ShadingType.CLEAR },
+        margins: m,
+        verticalAlign: VerticalAlign.BOTTOM,
+        children: [new Paragraph({
+          spacing: { before: 0, after: 0 },
+          children: [new TextRun({ text: label, font: FONT, size: 15, color: '999999' })],
+        })],
+      }),
+      new TableCell({
+        width: { size: COL_VALUE, type: WidthType.DXA },
+        borders: bottomBorder(),
+        shading: { fill: WHITE, type: ShadingType.CLEAR },
+        margins: m,
+        verticalAlign: VerticalAlign.BOTTOM,
+        children: [new Paragraph({
+          spacing: { before: 0, after: 0 },
+          children: [new TextRun({
+            text: String(value),
+            font: FONT, size: 17, color: '333333',
+          })],
+        })],
+      }),
+    ],
+  })
+}
+
 function dataTable(rows) {
   return new Table({
     width: { size: CONTENT_W, type: WidthType.DXA },
@@ -498,6 +550,54 @@ function buildDocument(data, lang) {
     spacer(80),
   )
 
+  // ── CONCEPT / SUBCONCEPT GROUPS ──────────────────────────────────────
+  // Built manually and merged into their sections' rows (below), so the
+  // concept prints once with its subs indented beneath it.
+  const maritalGroup = () => {
+    const ms = data.maritalStatus
+    if (!ms || !String(ms).trim()) return []
+    const out = [fieldRow(TT('maritalStatus'), resolveValue(ms, lang, data.sexo), false)]
+    const isMarried = ms === 'Married' || ms === 'CommonLaw'
+    if (isMarried) {
+      const r = subFieldRow(TT('regimen'), resolveValue(data.maritalRegime || '', lang, data.sexo))
+      if (r) out.push(r)
+    }
+    const s = subFieldRow(TT('nombreConyuge'), data.spouseName || '')
+    if (s) out.push(s)
+    return out
+  }
+  const idGroup = () => {
+    const idType = resolveValue(data.idType || '', lang, data.sexo)
+    const combined = [idType, data.idNumber || ''].map(v => String(v).trim()).filter(Boolean).join('  ')
+    const subs = [
+      subFieldRow(TT('emision'), data.idIssued || ''),
+      subFieldRow(TT('vencimiento'), data.idExpiry || ''),
+      subFieldRow(TT('autoridadEm'), normalizeAuthority(data.idIssuingAuth || '')),
+    ].filter(Boolean)
+    if (!combined && subs.length === 0) return []
+    return [fieldRow(TT('idConcepto'), combined, false), ...subs]
+  }
+  const migraGroup = () => {
+    const isForeign = !!data.nationality && data.nationality !== 'Mexicana'
+    const ls = data.legalStatus
+    if (!isForeign || !ls || !String(ls).trim()) return []
+    const out = [fieldRow(TT('condMigratoria'), resolveValue(ls, lang, data.sexo), false)]
+    const r = subFieldRow(TT('numDocumento'), data.migraDocNumber || '')
+    if (r) out.push(r)
+    return out
+  }
+  const phoneGroup = () => {
+    const cell = data.cellPhone || ''
+    if (!String(cell).trim()) return []
+    const out = [fieldRow(TT('telCelular'), cell, false)]
+    const home = data.homePhone || ''
+    if (String(home).trim() && home !== cell) {
+      const r = subFieldRow(TT('telCasa'), home)
+      if (r) out.push(r)
+    }
+    return out
+  }
+
   // ── SECTIONS
   SECTIONS.forEach((sec) => {
     // Skip optional sections if all fields are empty
@@ -519,7 +619,7 @@ function buildDocument(data, lang) {
       const field = m[2] === 'Name' ? TT('fideiNameL') : TT('fideiPorcentajeL')
       return `${sub} — ${field}`
     }
-    const rows = sec.keys
+    let rows = sec.keys
       .filter(key => {
         // Hide company fields for retired/unemployed clients (ignore stale JSON).
         if (notWorking && COMPANY_KEYS.includes(key)) return false
@@ -543,6 +643,11 @@ function buildDocument(data, lang) {
           : resolveValue(rawVal, lang, data.sexo)
         return fieldRow(label, raw, idx % 2 === 1)
       })
+
+    // Merge manual concept/subconcept groups into the affected sections.
+    if (sec.titleKey === 'sec1') rows = rows.concat(maritalGroup())
+    else if (sec.titleKey === 'sec2') rows = rows.concat(idGroup(), migraGroup())
+    else if (sec.titleKey === 'sec4') rows = rows.concat(phoneGroup())
 
     // Don't emit an orphan header if every key was filtered out.
     if (rows.length === 0) return
