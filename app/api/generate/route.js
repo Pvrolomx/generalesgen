@@ -315,6 +315,7 @@ const GENDERED_MARITAL = {
 }
 // Gendered occupation-status forms by sexo (M/F). Same mechanism as marital.
 const GENDERED_OCCUPATION = {
+  Employed:   { M:{es:'Empleado',en:'Employed',fr:'Employé'},     F:{es:'Empleada',en:'Employed',fr:'Employée'} },
   Retired:    { M:{es:'Jubilado',en:'Retired',fr:'Retraité'},     F:{es:'Jubilada',en:'Retired',fr:'Retraitée'} },
   Unemployed: { M:{es:'Desempleado',en:'Unemployed',fr:'Sans emploi'}, F:{es:'Desempleada',en:'Unemployed',fr:'Sans emploi'} },
 }
