@@ -26,6 +26,11 @@ const DEMO_DATA={
   showRef1:true,ref1Name:'Claudia Rebeca Castillo Soto',ref1Address:'Paseo del Arque 59, Las Ceibas, Bahía de Banderas, Nayarit, 63735',ref1Phone:'322 306 8482',ref1Email:'claudia@castlesolutions.biz',
   showRef2:true,ref2Name:'Sergio Arturo Miramontes Macías',ref2Address:'Bolivia 1008, 5 de Diciembre, Puerto Vallarta, Jalisco, 48350',ref2Phone:'322 150 6996',ref2Email:'smiramontesm@yahoo.com',
   showFidei:true,fidei1Name:'Claudia Rebeca Castillo Soto',fidei1Porcentaje:'100',
+  showDualNat:true,otherNationality:'American',
+  sourceOfFunds:'Ahorros',
+  showIntermediary:true,isIntermediary:'No',intermediaryDetail:'',
+  showBeneficialOwner:true,boName:'Claudia Rebeca Castillo Soto',boRelationship:'Cónyuge',boNationality:'Mexicana',boIdType:'INE',boIdNumber:'1974076048196',boCurp:'CASX800101MDFXXX00',boRfc:'',boAddress:'Brasil 1434, 5 de Diciembre, Puerto Vallarta, Jalisco, 48350',
+  showBank:true,bankName:'BBVA México',accountBeneficiary:'Rolando Romero García',accountNumber:'0123456789',clabe:'012345678901234567',aba:'',swift:'BCMRMXMMPYV',bankAddress:'Av. Francisco Medina Ascencio, Puerto Vallarta, Jalisco',accountCurrency:'MXN',correspondentBank:'',correspondentAba:'',
 }
 
 const S={
@@ -115,6 +120,10 @@ export default function GeneralesGen(){
   const showAddressAbroad=!!data.showAddressAbroad
   const showMigra=!!data.showMigra
   const showFidei=!!data.showFidei
+  const showDualNat=!!data.showDualNat
+  const showIntermediary=!!data.showIntermediary
+  const showBeneficialOwner=!!data.showBeneficialOwner
+  const showBank=!!data.showBank
   const fideiSum=[1,2,3,4].reduce((s,n)=>s+(parseFloat(data['fidei'+n+'Porcentaje'])||0),0)
   const isWorking=(data.actividadPrincipal||'').includes('Working')||(data.actividadPrincipal||'')==='Trabajar'
 
@@ -261,6 +270,18 @@ export default function GeneralesGen(){
               options={[optBlank(),opt('M',T('optMale')),opt('F',T('optFemale'))]}
               value={f('sexo')} onChange={set}/>
           </Row1>
+          <button type="button"
+            style={{...S.btnSec,marginBottom:8,color:C.gold,borderColor:'rgba(201,168,76,0.4)'}}
+            onClick={()=>set('showDualNat',!showDualNat)}>
+            {showDualNat?'− ':'+ '}{T('btnAddDualNat')}
+          </button>
+          {showDualNat&&(
+            <Row1>
+              <Field fkey="otherNationality" label={T('otherNationality')} type="select"
+                options={[optBlank(),opt('Mexicana',T('optNatMex')),opt('American',T('optNatUS')),opt('Canadian',T('optNatCA')),opt('Other',T('optNatOther'))]}
+                value={f('otherNationality')} onChange={set}/>
+            </Row1>
+          )}
 
           {/* ── 2. ID */}
           <SecHdr label={T('sec2')}/>
@@ -358,6 +379,77 @@ export default function GeneralesGen(){
                 <Field fkey="companyPhone" label={T('companyPhone')} placeholder="+52 322 000 0000"   value={f('companyPhone')} onChange={set} type="tel"/>
               </Row2>
               <Row1><Field fkey="companyAddress" label={T('companyAddress')} placeholder={T('phCompanyAddr')} value={f('companyAddress')} onChange={set} type="textarea"/></Row1>
+            </>
+          )}
+
+          {/* ── 11. ORIGEN DE RECURSOS / KYC */}
+          <SecHdr label={T('sec11')}/>
+          <Row1>
+            <Field fkey="sourceOfFunds" label={T('sourceOfFunds')} placeholder="Ahorros" value={f('sourceOfFunds')} onChange={set}/>
+          </Row1>
+          <button type="button"
+            style={{...S.btnSec,marginBottom:8,color:C.gold,borderColor:'rgba(201,168,76,0.4)'}}
+            onClick={()=>set('showIntermediary',!showIntermediary)}>
+            {showIntermediary?'− ':'+ '}{T('isIntermediary')}
+          </button>
+          {showIntermediary&&(
+            <Row2>
+              <Field fkey="isIntermediary" label={T('isIntermediary')} type="select"
+                options={[optBlank(),opt('Si',T('optSiYes')),opt('No',T('optNoNo'))]}
+                value={f('isIntermediary')} onChange={set}/>
+              <Field fkey="intermediaryDetail" label={T('intermediaryDetail')} value={f('intermediaryDetail')} onChange={set}/>
+            </Row2>
+          )}
+
+          {/* ── 12. BENEFICIARIO CONTROLADOR */}
+          <ToggleSecHdr label={T('sec12')} show={showBeneficialOwner} onToggle={()=>set('showBeneficialOwner',!showBeneficialOwner)} color="#4A9FD6"/>
+          <div style={{marginBottom:16}}/>
+          {showBeneficialOwner&&(
+            <>
+              <Row1><Field fkey="boName" label={T('boName')} value={f('boName')} onChange={set}/></Row1>
+              <Row2>
+                <Field fkey="boRelationship" label={T('boRelationship')} value={f('boRelationship')} onChange={set}/>
+                <Field fkey="boNationality" label={T('boNationality')} type="select"
+                  options={[optBlank(),opt('Mexicana',T('optNatMex')),opt('American',T('optNatUS')),opt('Canadian',T('optNatCA')),opt('Other',T('optNatOther'))]}
+                  value={f('boNationality')} onChange={set}/>
+              </Row2>
+              <Row2>
+                <Field fkey="boIdType" label={T('boIdType')} type="select"
+                  options={[optBlank(),opt('INE',T('optIDIne')),opt('Passport',T('optIDPassport')),opt('License',T('optIDLicense')),opt('Resident',T('optIDResident'))]}
+                  value={f('boIdType')} onChange={set}/>
+                <Field fkey="boIdNumber" label={T('boIdNumber')} value={f('boIdNumber')} onChange={set}/>
+              </Row2>
+              <Row2>
+                <Field fkey="boCurp" label="CURP" value={f('boCurp')} onChange={set}/>
+                <Field fkey="boRfc" label="RFC" value={f('boRfc')} onChange={set}/>
+              </Row2>
+              <Row1><Field fkey="boAddress" label={T('boAddress')} value={f('boAddress')} onChange={set} type="textarea"/></Row1>
+            </>
+          )}
+
+          {/* ── 13. DATOS BANCARIOS */}
+          <ToggleSecHdr label={T('sec13')} show={showBank} onToggle={()=>set('showBank',!showBank)} color="#4A9FD6"/>
+          <div style={{marginBottom:16}}/>
+          {showBank&&(
+            <>
+              <Row2>
+                <Field fkey="bankName" label={T('bankName')} value={f('bankName')} onChange={set}/>
+                <Field fkey="accountBeneficiary" label={T('accountBeneficiary')} value={f('accountBeneficiary')} onChange={set}/>
+              </Row2>
+              <Row2>
+                <Field fkey="accountNumber" label={T('accountNumber')} value={f('accountNumber')} onChange={set}/>
+                <Field fkey="clabe" label={T('clabe')} value={f('clabe')} onChange={set}/>
+              </Row2>
+              <Row2>
+                <Field fkey="aba" label={T('aba')} value={f('aba')} onChange={set}/>
+                <Field fkey="swift" label={T('swift')} value={f('swift')} onChange={set}/>
+              </Row2>
+              <Row2>
+                <Field fkey="accountCurrency" label={T('accountCurrency')} placeholder="MXN / USD" value={f('accountCurrency')} onChange={set}/>
+                <Field fkey="correspondentBank" label={T('correspondentBank')} value={f('correspondentBank')} onChange={set}/>
+              </Row2>
+              <Row1><Field fkey="correspondentAba" label={T('correspondentAba')} value={f('correspondentAba')} onChange={set}/></Row1>
+              <Row1><Field fkey="bankAddress" label={T('bankAddress')} value={f('bankAddress')} onChange={set} type="textarea"/></Row1>
             </>
           )}
 

@@ -94,6 +94,33 @@ const TRANSLATIONS = {
   regimen:         { es:'Régimen Matrimonial', en:'Marital Regime', fr:'Régime matrimonial' },
   nombreConyuge:   { es:'Nombre del Cónyuge', en:'Spouse Name', fr:'Nom du conjoint' },
   sustituto:       { es:'Sustituto', en:'Substitute', fr:'Substitut' },
+  // ── Extensión: doble nacionalidad · KYC · beneficiario controlador · datos bancarios
+  sec11:           { es:'11. ORIGEN DE RECURSOS / KYC', en:'11. SOURCE OF FUNDS / KYC', fr:'11. ORIGINE DES FONDS / KYC' },
+  sec12:           { es:'12. BENEFICIARIO CONTROLADOR', en:'12. BENEFICIAL OWNER', fr:'12. BÉNÉFICIAIRE EFFECTIF' },
+  sec13:           { es:'13. DATOS BANCARIOS', en:'13. BANKING DETAILS', fr:'13. COORDONNÉES BANCAIRES' },
+  otherNationality:{ es:'Segunda Nacionalidad', en:'Second Nationality', fr:'Deuxième nationalité' },
+  sourceOfFunds:   { es:'Origen de Recursos', en:'Source of Funds', fr:'Origine des fonds' },
+  sourceDefault:   { es:'Ahorros', en:'Savings', fr:'Épargne' },
+  isIntermediary:  { es:'¿Actúa por cuenta de un tercero?', en:'Acting on behalf of a third party?', fr:'Agit pour le compte d\'un tiers?' },
+  intermediaryDetail:{ es:'Detalle (a nombre de quién)', en:'Details (on whose behalf)', fr:'Détails (pour le compte de qui)' },
+  boName:          { es:'Nombre del Beneficiario Controlador', en:'Beneficial Owner Name', fr:'Nom du bénéficiaire effectif' },
+  boIdType:        { es:'Tipo de Identificación', en:'ID Type', fr:'Type d\'identification' },
+  boIdNumber:      { es:'Número de Documento', en:'ID Number', fr:'Numéro de document' },
+  boNationality:   { es:'Nacionalidad', en:'Nationality', fr:'Nationalité' },
+  boCurp:          { es:'CURP', en:'CURP', fr:'CURP' },
+  boRfc:           { es:'RFC',  en:'RFC',  fr:'RFC'  },
+  boAddress:       { es:'Domicilio', en:'Address', fr:'Adresse' },
+  boRelationship:  { es:'Relación con el Cliente', en:'Relationship to Client', fr:'Lien avec le client' },
+  bankName:        { es:'Banco', en:'Bank', fr:'Banque' },
+  accountBeneficiary:{ es:'Beneficiario de la Cuenta', en:'Account Beneficiary', fr:'Bénéficiaire du compte' },
+  accountNumber:   { es:'Número de Cuenta', en:'Account Number', fr:'Numéro de compte' },
+  clabe:           { es:'CLABE', en:'CLABE', fr:'CLABE' },
+  aba:             { es:'ABA / Routing', en:'ABA / Routing', fr:'ABA / Routing' },
+  swift:           { es:'SWIFT / BIC', en:'SWIFT / BIC', fr:'SWIFT / BIC' },
+  bankAddress:     { es:'Domicilio del Banco', en:'Bank Address', fr:'Adresse de la banque' },
+  accountCurrency: { es:'Moneda de la Cuenta', en:'Account Currency', fr:'Devise du compte' },
+  correspondentBank:{ es:'Banco Corresponsal', en:'Correspondent Bank', fr:'Banque correspondante' },
+  correspondentAba:{ es:'ABA del Corresponsal', en:'Correspondent ABA', fr:'ABA correspondante' },
   // ── FIXED DOCUMENT STRINGS (institutional text only; Rolo's fixed data
   //    — cédula, name, URL — stays inline in the builder, untranslated)
   docTitle:  {
@@ -412,6 +439,23 @@ const SECTIONS = [
     keys: ['ref2Name', 'ref2Phone', 'ref2Email', 'ref2Address'],
     optional: true,
   },
+  {
+    // KYC: sourceOfFunds always (canonical) + intermediary block when toggled.
+    titleKey: 'sec11',
+    keys: [],
+  },
+  {
+    // Beneficial owner — gated by showBeneficialOwner. Built manually.
+    titleKey: 'sec12',
+    keys: [],
+    optional: true,
+  },
+  {
+    // Client banking details — gated by showBank. Built manually.
+    titleKey: 'sec13',
+    keys: [],
+    optional: true,
+  },
 ]
 
 // ─── BUILDERS ────────────────────────────────────────────────────────
@@ -604,15 +648,61 @@ function buildDocument(data, lang) {
       pushMain(`${TT('sustituto')} ${n}`, value)
     }
   }
+  // Second nationality (sec 1) — only when toggled on and set.
+  const otherNatRow = (pushMain) => {
+    if (!data.showDualNat) return
+    const v = resolveValue(data.otherNationality || '', lang, data.sexo)
+    if (String(v).trim()) pushMain(TT('otherNationality'), v)
+  }
+  // KYC: source of funds always (default per lang) + intermediary when toggled.
+  const kycGroup = (pushMain, pushSub) => {
+    const src = (data.sourceOfFunds && String(data.sourceOfFunds).trim())
+      ? String(data.sourceOfFunds)
+      : TT('sourceDefault')
+    pushMain(TT('sourceOfFunds'), src)
+    if (data.showIntermediary) {
+      pushMain(TT('isIntermediary'), resolveValue(data.isIntermediary || 'No', lang, data.sexo))
+      pushSub(subFieldRow(TT('intermediaryDetail'), data.intermediaryDetail || ''))
+    }
+  }
+  // Beneficial owner — one row per field, empties skipped. Enums resolved.
+  const boGroup = (pushMain) => {
+    const spec = [
+      ['boName', data.boName, false],
+      ['boRelationship', data.boRelationship, false],
+      ['boNationality', data.boNationality, true],
+      ['boIdType', data.boIdType, true],
+      ['boIdNumber', data.boIdNumber, false],
+      ['boCurp', data.boCurp, false],
+      ['boRfc', data.boRfc, false],
+      ['boAddress', data.boAddress, false],
+    ]
+    for (const [key, val, isEnum] of spec) {
+      if (!val || !String(val).trim()) continue
+      pushMain(TT(key), isEnum ? resolveValue(val, lang, data.sexo) : String(val))
+    }
+  }
+  // Client banking details — one row per field, empties skipped.
+  const bankGroup = (pushMain) => {
+    const spec = ['bankName', 'accountBeneficiary', 'accountNumber', 'clabe', 'aba', 'swift',
+                  'bankAddress', 'accountCurrency', 'correspondentBank', 'correspondentAba']
+    for (const key of spec) {
+      const val = data[key]
+      if (!val || !String(val).trim()) continue
+      pushMain(TT(key), String(val))
+    }
+  }
 
   // ── SECTIONS
   SECTIONS.forEach((sec) => {
     // Skip optional sections if all fields are empty
     if (sec.optional) {
-      // sec10 builds rows manually from fidei* keys (not in sec.keys):
-      // activate if at least one substitute name is set.
-      const hasData = sec.titleKey === 'sec10'
-        ? [1, 2, 3, 4].some(n => data[`fidei${n}Name`] && String(data[`fidei${n}Name`]).trim())
+      // Sections built manually from keys outside sec.keys activate on their
+      // own signal: sec10 = any substitute name; sec12/sec13 = their toggle.
+      const hasData =
+          sec.titleKey === 'sec10' ? [1, 2, 3, 4].some(n => data[`fidei${n}Name`] && String(data[`fidei${n}Name`]).trim())
+        : sec.titleKey === 'sec12' ? !!data.showBeneficialOwner
+        : sec.titleKey === 'sec13' ? !!data.showBank
         : sec.keys.some(k => data[k] && String(data[k]).trim())
       if (!hasData) return
     }
@@ -666,10 +756,13 @@ function buildDocument(data, lang) {
       })
 
     // Merge manual concept/subconcept groups into the affected sections.
-    if (sec.titleKey === 'sec1') maritalGroup(pushMain, pushSub)
+    if (sec.titleKey === 'sec1') { otherNatRow(pushMain); maritalGroup(pushMain, pushSub) }
     else if (sec.titleKey === 'sec2') { idGroup(pushMain, pushSub); migraGroup(pushMain, pushSub) }
     else if (sec.titleKey === 'sec4') phoneGroup(pushMain, pushSub)
     else if (sec.titleKey === 'sec10') fideiGroup(pushMain)
+    else if (sec.titleKey === 'sec11') kycGroup(pushMain, pushSub)
+    else if (sec.titleKey === 'sec12') boGroup(pushMain)
+    else if (sec.titleKey === 'sec13') bankGroup(pushMain)
 
     // Don't emit an orphan header if every key was filtered out.
     if (rows.length === 0) return
