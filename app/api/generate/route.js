@@ -107,6 +107,8 @@ const TRANSLATIONS = {
   boIdType:        { es:'Tipo de Identificación', en:'ID Type', fr:'Type d\'identification' },
   boIdNumber:      { es:'Número de Documento', en:'ID Number', fr:'Numéro de document' },
   boNationality:   { es:'Nacionalidad', en:'Nationality', fr:'Nationalité' },
+  boCurp:          { es:'CURP', en:'CURP', fr:'CURP' },
+  boRfc:           { es:'RFC',  en:'RFC',  fr:'RFC'  },
   boAddress:       { es:'Domicilio', en:'Address', fr:'Adresse' },
   boRelationship:  { es:'Relación con el Cliente', en:'Relationship to Client', fr:'Lien avec le client' },
   bankName:        { es:'Banco', en:'Bank', fr:'Banque' },
