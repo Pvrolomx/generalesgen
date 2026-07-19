@@ -247,6 +247,32 @@ export const T = {
   optEduMae:     { es: 'Maestría', en: "Master's", fr: 'Master' },
   optEduDoc:     { es: 'Doctorado', en: 'PhD', fr: 'Doctorat' },
   optEduPos:     { es: 'Posgrado', en: 'Postgraduate', fr: 'Post-graduate' },
+
+  // ── Extensión: doble nacionalidad · KYC · beneficiario controlador · datos bancarios
+  sec11: { es: '11. ORIGEN DE RECURSOS / KYC', en: '11. SOURCE OF FUNDS / KYC', fr: '11. ORIGINE DES FONDS / KYC' },
+  sec12: { es: '12. BENEFICIARIO CONTROLADOR', en: '12. BENEFICIAL OWNER', fr: '12. BÉNÉFICIAIRE EFFECTIF' },
+  sec13: { es: '13. DATOS BANCARIOS', en: '13. BANKING DETAILS', fr: '13. COORDONNÉES BANCAIRES' },
+  btnAddDualNat:  { es: 'Agregar segunda nacionalidad', en: 'Add second nationality', fr: 'Ajouter une deuxième nationalité' },
+  otherNationality: { es: 'Segunda Nacionalidad', en: 'Second Nationality', fr: 'Deuxième nationalité' },
+  sourceOfFunds:  { es: 'Origen de Recursos', en: 'Source of Funds', fr: 'Origine des fonds' },
+  isIntermediary: { es: '¿Actúa por cuenta de un tercero?', en: 'Acting on behalf of a third party?', fr: 'Agit pour le compte d\'un tiers?' },
+  intermediaryDetail: { es: 'Detalle (a nombre de quién)', en: 'Details (on whose behalf)', fr: 'Détails (pour le compte de qui)' },
+  boName:         { es: 'Nombre del Beneficiario Controlador', en: 'Beneficial Owner Name', fr: 'Nom du bénéficiaire effectif' },
+  boIdType:       { es: 'Tipo de Identificación', en: 'ID Type', fr: 'Type d\'identification' },
+  boIdNumber:     { es: 'Número de Documento', en: 'ID Number', fr: 'Numéro de document' },
+  boNationality:  { es: 'Nacionalidad', en: 'Nationality', fr: 'Nationalité' },
+  boAddress:      { es: 'Domicilio', en: 'Address', fr: 'Adresse' },
+  boRelationship: { es: 'Relación con el Cliente', en: 'Relationship to Client', fr: 'Lien avec le client' },
+  bankName:       { es: 'Banco', en: 'Bank', fr: 'Banque' },
+  accountBeneficiary: { es: 'Beneficiario de la Cuenta', en: 'Account Beneficiary', fr: 'Bénéficiaire du compte' },
+  accountNumber:  { es: 'Número de Cuenta', en: 'Account Number', fr: 'Numéro de compte' },
+  clabe:          { es: 'CLABE', en: 'CLABE', fr: 'CLABE' },
+  aba:            { es: 'ABA / Routing', en: 'ABA / Routing', fr: 'ABA / Routing' },
+  swift:          { es: 'SWIFT / BIC', en: 'SWIFT / BIC', fr: 'SWIFT / BIC' },
+  bankAddress:    { es: 'Domicilio del Banco', en: 'Bank Address', fr: 'Adresse de la banque' },
+  accountCurrency: { es: 'Moneda de la Cuenta', en: 'Account Currency', fr: 'Devise du compte' },
+  correspondentBank: { es: 'Banco Corresponsal', en: 'Correspondent Bank', fr: 'Banque correspondante' },
+  correspondentAba: { es: 'ABA del Corresponsal', en: 'Correspondent ABA', fr: 'ABA correspondante' },
 }
 
 // Helper: get translation
