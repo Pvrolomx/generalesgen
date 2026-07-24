@@ -26,6 +26,7 @@ const DEMO_DATA={
   showRef1:true,ref1Name:'Claudia Rebeca Castillo Soto',ref1Address:'Paseo del Arque 59, Las Ceibas, Bahía de Banderas, Nayarit, 63735',ref1Phone:'322 306 8482',ref1Email:'claudia@castlesolutions.biz',
   showRef2:true,ref2Name:'Sergio Arturo Miramontes Macías',ref2Address:'Bolivia 1008, 5 de Diciembre, Puerto Vallarta, Jalisco, 48350',ref2Phone:'322 150 6996',ref2Email:'smiramontesm@yahoo.com',
   showFidei:true,fidei1Name:'Claudia Rebeca Castillo Soto',fidei1Porcentaje:'100',
+  profile:'bancario',
   showDualNat:true,otherNationality:'American',
   sourceOfFunds:'Ahorros',
   showIntermediary:true,isIntermediary:'No',intermediaryDetail:'',
@@ -124,6 +125,9 @@ export default function GeneralesGen(){
   const showIntermediary=!!data.showIntermediary
   const showBeneficialOwner=!!data.showBeneficialOwner
   const showBank=!!data.showBank
+  // Output profile: 'notarial' (lean) hides the financial/KYC cluster; 'bancario' shows it.
+  const profile=data.profile||'notarial'
+  const isBancario=profile==='bancario'
   const fideiSum=[1,2,3,4].reduce((s,n)=>s+(parseFloat(data['fidei'+n+'Porcentaje'])||0),0)
   const isWorking=(data.actividadPrincipal||'').includes('Working')||(data.actividadPrincipal||'')==='Trabajar'
 
@@ -228,9 +232,22 @@ export default function GeneralesGen(){
 
       {/* FORM */}
       <main style={S.main}>
-        <div style={{marginBottom:24}}>
+        <div style={{marginBottom:16}}>
           <h2 style={{fontSize:20,color:C.gold,margin:'0 0 6px',fontFamily:'Georgia,serif'}}>{T('appSubtitle')}</h2>
           <p style={{fontSize:12,color:C.muted,margin:0}}>{T('formSubtitle')}</p>
+        </div>
+
+        {/* OUTPUT PROFILE — preset of sections to render */}
+        <div style={{marginBottom:20,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+          <span style={{fontSize:11,fontWeight:'bold',color:C.muted,letterSpacing:'0.08em',textTransform:'uppercase'}}>{T('profileLabel')}</span>
+          <div style={{display:'flex',gap:2,border:`1px solid ${C.border}`,borderRadius:5,overflow:'hidden'}}>
+            {[['notarial',T('profileNotarial')],['bancario',T('profileBancario')]].map(([v,l])=>(
+              <button key={v} onClick={()=>set('profile',v)} style={{
+                padding:'7px 16px',fontSize:11,fontWeight:'bold',cursor:'pointer',border:'none',fontFamily:'Arial,sans-serif',
+                background:profile===v?'rgba(201,168,76,0.2)':'transparent',
+                color:profile===v?C.gold:C.muted,transition:'all 0.15s'}}>{l}</button>
+            ))}
+          </div>
         </div>
 
         <div style={S.card}>
@@ -382,6 +399,8 @@ export default function GeneralesGen(){
             </>
           )}
 
+          {/* ── FINANCIAL / KYC CLUSTER — only in the "Bancario" output profile */}
+          {isBancario&&(<>
           {/* ── 11. ORIGEN DE RECURSOS / KYC */}
           <SecHdr label={T('sec11')}/>
           <Row1>
@@ -452,6 +471,8 @@ export default function GeneralesGen(){
               <Row1><Field fkey="bankAddress" label={T('bankAddress')} value={f('bankAddress')} onChange={set} type="textarea"/></Row1>
             </>
           )}
+          </>)}
+          {/* ── end financial/KYC cluster */}
 
           {/* ── 10. FIDEICOMISARIOS SUSTITUTOS */}
           <ToggleSecHdr label={T('sec10')} show={showFidei} onToggle={()=>set('showFidei',!showFidei)} color="#5BA88C"/>

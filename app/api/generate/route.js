@@ -569,6 +569,11 @@ function buildDocument(data, lang) {
   const TT = (key) => i18nT(key, lang)
   const getLabel = (key) => TT(LABEL_MAP[key]) || key
 
+  // Output profile: 'notarial' (default, lean) omits the financial/KYC cluster
+  // (source of funds, intermediary, beneficial owner, banking). 'bancario' includes it.
+  const profile = data.profile || 'notarial'
+  const FINANCIAL_SECTIONS = ['sec11', 'sec12', 'sec13']
+
   const children = []
 
   // ── TITLE BLOCK
@@ -695,6 +700,8 @@ function buildDocument(data, lang) {
 
   // ── SECTIONS
   SECTIONS.forEach((sec) => {
+    // Financial/KYC cluster only renders in the "bancario" profile.
+    if (FINANCIAL_SECTIONS.includes(sec.titleKey) && profile !== 'bancario') return
     // Skip optional sections if all fields are empty
     if (sec.optional) {
       // Sections built manually from keys outside sec.keys activate on their

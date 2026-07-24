@@ -248,6 +248,10 @@ export const T = {
   optEduDoc:     { es: 'Doctorado', en: 'PhD', fr: 'Doctorat' },
   optEduPos:     { es: 'Posgrado', en: 'Postgraduate', fr: 'Post-graduate' },
 
+  // ── Perfil de salida (preset de secciones a imprimir)
+  profileLabel:    { es: 'Perfil de salida', en: 'Output profile', fr: 'Profil de sortie' },
+  profileNotarial: { es: 'Notarial', en: 'Notarial', fr: 'Notarial' },
+  profileBancario: { es: 'Bancario / KYC', en: 'Banking / KYC', fr: 'Bancaire / KYC' },
   // ── Extensión: doble nacionalidad · KYC · beneficiario controlador · datos bancarios
   sec11: { es: '11. ORIGEN DE RECURSOS / KYC', en: '11. SOURCE OF FUNDS / KYC', fr: '11. ORIGINE DES FONDS / KYC' },
   sec12: { es: '12. BENEFICIARIO CONTROLADOR', en: '12. BENEFICIAL OWNER', fr: '12. BÉNÉFICIAIRE EFFECTIF' },
