@@ -377,7 +377,7 @@ export default function GeneralesGen(){
           )}
           {(isForeign||showAddressAbroad)&&<Row1><Field fkey="addressAbroad" label={T('addressAbroad')} placeholder={T('phAddressAbroad')} value={f('addressAbroad')} onChange={set} type="textarea"/></Row1>}
 
-          {/* ── 6. OCCUPATION */}
+          {/* ── 6. OCCUPATION / PROFESSION (personal — both profiles) */}
           <SecHdr label={T('sec6')}/>
           <Row2>
             <Field fkey="occupation" label={T('employmentStatus')} type="select"
@@ -385,19 +385,6 @@ export default function GeneralesGen(){
               value={f('occupation')} onChange={set}/>
             {isEmployed&&<Field fkey="occupationDetail" label={T('occupationDetail')} placeholder={T('phOccupation')} value={f('occupationDetail')} onChange={set}/>}
           </Row2>
-          {isEmployed&&(
-            <>
-              <Row2>
-                <Field fkey="positionInCompany" label={T('position')}    placeholder={T('phPosition')}    value={f('positionInCompany')} onChange={set}/>
-                <Field fkey="companyName"        label={T('companyName')} placeholder={T('phCompanyName')} value={f('companyName')} onChange={set}/>
-              </Row2>
-              <Row2>
-                <Field fkey="companyType"  label={T('companyType')}  placeholder={T('phCompanyType')} value={f('companyType')} onChange={set}/>
-                <Field fkey="companyPhone" label={T('companyPhone')} placeholder="+52 322 000 0000"   value={f('companyPhone')} onChange={set} type="tel"/>
-              </Row2>
-              <Row1><Field fkey="companyAddress" label={T('companyAddress')} placeholder={T('phCompanyAddr')} value={f('companyAddress')} onChange={set} type="textarea"/></Row1>
-            </>
-          )}
 
           {/* ── FINANCIAL / KYC CLUSTER — only in the "Bancario" output profile */}
           {isBancario&&(<>
@@ -469,6 +456,22 @@ export default function GeneralesGen(){
               </Row2>
               <Row1><Field fkey="correspondentAba" label={T('correspondentAba')} value={f('correspondentAba')} onChange={set}/></Row1>
               <Row1><Field fkey="bankAddress" label={T('bankAddress')} value={f('bankAddress')} onChange={set} type="textarea"/></Row1>
+            </>
+          )}
+
+          {/* ── 14. EMPRESA / EMPLEADOR (bancario/escrow — solo si empleado) */}
+          {isEmployed&&(
+            <>
+              <SecHdr label={T('sec14')}/>
+              <Row2>
+                <Field fkey="positionInCompany" label={T('position')}    placeholder={T('phPosition')}    value={f('positionInCompany')} onChange={set}/>
+                <Field fkey="companyName"        label={T('companyName')} placeholder={T('phCompanyName')} value={f('companyName')} onChange={set}/>
+              </Row2>
+              <Row2>
+                <Field fkey="companyType"  label={T('companyType')}  placeholder={T('phCompanyType')} value={f('companyType')} onChange={set}/>
+                <Field fkey="companyPhone" label={T('companyPhone')} placeholder="+52 322 000 0000"   value={f('companyPhone')} onChange={set} type="tel"/>
+              </Row2>
+              <Row1><Field fkey="companyAddress" label={T('companyAddress')} placeholder={T('phCompanyAddr')} value={f('companyAddress')} onChange={set} type="textarea"/></Row1>
             </>
           )}
           </>)}

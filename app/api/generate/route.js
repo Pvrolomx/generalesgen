@@ -15,7 +15,7 @@ const TRANSLATIONS = {
   sec3: { es:'3. IDENTIFICADORES FISCALES', en:'3. TAX IDENTIFIERS', fr:'3. IDENTIFIANTS FISCAUX' },
   sec4: { es:'4. INFORMACIÓN DE CONTACTO', en:'4. CONTACT INFORMATION', fr:'4. COORDONNÉES' },
   sec5: { es:'5. DOMICILIO', en:'5. ADDRESS', fr:'5. ADRESSE' },
-  sec6: { es:'6. OCUPACIÓN / EMPRESA', en:'6. OCCUPATION / COMPANY', fr:'6. PROFESSION / ENTREPRISE' },
+  sec6: { es:'6. OCUPACIÓN / PROFESIÓN', en:'6. OCCUPATION / PROFESSION', fr:'6. PROFESSION' },
   sec6emp: { es:'6. OCUPACIÓN / EMPRESA', en:'6. OCCUPATION / COMPANY', fr:'6. PROFESSION / ENTREPRISE' },
   sec6noemp: { es:'6. OCUPACIÓN', en:'6. OCCUPATION', fr:'6. PROFESSION' },
   sec7: { es:'7. REFERENCIA PERSONAL 1', en:'7. PERSONAL REFERENCE 1', fr:'7. RÉFÉRENCE PERSONNELLE 1' },
@@ -98,6 +98,7 @@ const TRANSLATIONS = {
   sec11:           { es:'11. ORIGEN DE RECURSOS / KYC', en:'11. SOURCE OF FUNDS / KYC', fr:'11. ORIGINE DES FONDS / KYC' },
   sec12:           { es:'12. BENEFICIARIO CONTROLADOR', en:'12. BENEFICIAL OWNER', fr:'12. BÉNÉFICIAIRE EFFECTIF' },
   sec13:           { es:'13. DATOS BANCARIOS', en:'13. BANKING DETAILS', fr:'13. COORDONNÉES BANCAIRES' },
+  sec14:           { es:'14. EMPRESA / EMPLEADOR', en:'14. COMPANY / EMPLOYER', fr:'14. ENTREPRISE / EMPLOYEUR' },
   otherNationality:{ es:'Segunda Nacionalidad', en:'Second Nationality', fr:'Deuxième nationalité' },
   sourceOfFunds:   { es:'Origen de Recursos', en:'Source of Funds', fr:'Origine des fonds' },
   sourceDefault:   { es:'Ahorros', en:'Savings', fr:'Épargne' },
@@ -410,8 +411,9 @@ const SECTIONS = [
     keys: ['addressMX', 'addressAbroad'],
   },
   {
+    // Occupation/profession is personal — shows in both profiles.
     titleKey: 'sec6',
-    keys: ['occupation', 'occupationDetail', 'positionInCompany', 'companyName', 'companyType', 'companyPhone', 'companyAddress'],
+    keys: ['occupation', 'occupationDetail'],
     optional: false,
   },
   {
@@ -454,6 +456,12 @@ const SECTIONS = [
     // Client banking details — gated by showBank. Built manually.
     titleKey: 'sec13',
     keys: [],
+    optional: true,
+  },
+  {
+    // Employer/company block — bank/escrow oriented, so bancario profile only.
+    titleKey: 'sec14',
+    keys: ['positionInCompany', 'companyName', 'companyType', 'companyPhone', 'companyAddress'],
     optional: true,
   },
 ]
@@ -572,7 +580,7 @@ function buildDocument(data, lang) {
   // Output profile: 'notarial' (default, lean) omits the financial/KYC cluster
   // (source of funds, intermediary, beneficial owner, banking). 'bancario' includes it.
   const profile = data.profile || 'notarial'
-  const FINANCIAL_SECTIONS = ['sec11', 'sec12', 'sec13']
+  const FINANCIAL_SECTIONS = ['sec11', 'sec12', 'sec13', 'sec14']
 
   const children = []
 
@@ -774,11 +782,7 @@ function buildDocument(data, lang) {
     // Don't emit an orphan header if every key was filtered out.
     if (rows.length === 0) return
 
-    // Section 6 title drops "/ EMPRESA" for retired/unemployed clients.
-    let titleKey = sec.titleKey
-    if (sec.titleKey === 'sec6') titleKey = notWorking ? 'sec6noemp' : 'sec6emp'
-
-    children.push(sectionHeader(TT(titleKey)))
+    children.push(sectionHeader(TT(sec.titleKey)))
     children.push(dataTable(rows), spacer(40))
   })
 
