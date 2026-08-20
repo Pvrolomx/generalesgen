@@ -100,12 +100,38 @@ function ToggleSecHdr({label,show,onToggle,color}){
 function opt(v,l){return{v,l}}
 function optBlank(){return opt('','')}
 
+// Ficha para el perito valuador — se manda por WhatsApp, no en Word/PDF.
+// SOLO la descripción física del inmueble. EXCLUYE deliberadamente los datos
+// de Registro Público (Folio Real) y Catastro/Predial: al perito no le tocan.
+function generarTextoPerito(data = {}){
+  const g = k => (data[k] == null ? '' : String(data[k]).trim())
+  const condo = g('condoName')
+  const unidad = g('unitNumber')
+  const ubic = g('propertyAddressMX')
+  let medidas = g('measuresAndBoundaries')
+  // Purga: quitar renglones de Folio Real / Predial / Catastro que a veces
+  // vienen pegados al texto de medidas — NO van en el mensaje del perito.
+  if(medidas){
+    medidas = medidas
+      .split(/\r?\n/)
+      .filter(l => !/^\s*(FR|Folio\s*Real|PREDIAL|Clave\s*Catastral)\s*:/i.test(l))
+      .join('\n')
+      .trim()
+  }
+  const lineas = []
+  lineas.push(['*Inmueble:*', condo, unidad ? `Unidad ${unidad}` : ''].filter(Boolean).join(' '))
+  if(ubic) lineas.push(`*Ubicación:* ${ubic}`)
+  if(medidas) lineas.push('', medidas)
+  return lineas.join('\n').trim()
+}
+
 export default function GeneralesGen(){
   const [data,setData]=useState({})
   const [lang,setLang]=useState('es')
   const [generating,setGenerating]=useState(false)
   const [error,setError]=useState('')
   const [saved,setSaved]=useState(false)
+  const [copiedPerito,setCopiedPerito]=useState(false)
 
   const set=(k,v)=>{setData(p=>({...p,[k]:v}));setSaved(false)}
   const f=key=>data[key]||''
@@ -527,6 +553,20 @@ export default function GeneralesGen(){
               <Row1>
                 <Field fkey="measuresAndBoundaries" label={T('measuresAndBoundaries')} placeholder={T('phMeasures')} value={f('measuresAndBoundaries')} onChange={set} type="textarea"/>
                 <div style={{fontSize:10,color:C.dim,marginTop:4}}>⚠ {T('notaMeasures')}</div>
+                <button type="button"
+                  style={{...S.btnSec,marginTop:8,
+                    color:copiedPerito?'#5BA88C':C.gold,
+                    borderColor:copiedPerito?'rgba(91,168,140,0.6)':'rgba(201,168,76,0.4)',
+                    background:copiedPerito?'rgba(91,168,140,0.10)':'transparent'}}
+                  onClick={async()=>{
+                    try{
+                      await navigator.clipboard.writeText(generarTextoPerito(data))
+                      setCopiedPerito(true)
+                      setTimeout(()=>setCopiedPerito(false),2000)
+                    }catch{ setError(T('errorGenerate')) }
+                  }}>
+                  {copiedPerito?T('copiedPerito'):T('btnCopyPerito')}
+                </button>
               </Row1>
             </>
           )}

@@ -317,6 +317,8 @@ export const T = {
   phNotaryCity:   { es: 'Bucerías, Nayarit', en: 'Bucerías, Nayarit', fr: 'Bucerías, Nayarit' },
   phMeasures:     { es: 'AL NORTE en 12.50 metros con…', en: 'TO THE NORTH 12.50 meters with…', fr: 'AU NORD sur 12,50 mètres avec…' },
   notaMeasures:   { es: 'Texto pesado: solo sale en el Canónico, nunca en la Ficha Externa.', en: 'Heavy text: Closing Master only, never on the External Sheet.', fr: 'Texte lourd : uniquement dans le maître de clôture.' },
+  btnCopyPerito:  { es: '📋 Copiar para Perito (WhatsApp)', en: '📋 Copy for Appraiser (WhatsApp)', fr: '📋 Copier pour l\'évaluateur' },
+  copiedPerito:   { es: '✓ ¡Copiado para Perito!', en: '✓ Copied for Appraiser!', fr: '✓ Copié!' },
 
   // ── 17. DATOS DE CIERRE
   sec17: { es: '17. DATOS DE CIERRE', en: '17. CLOSING DETAILS', fr: '17. DONNÉES DE CLÔTURE' },
