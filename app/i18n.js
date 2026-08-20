@@ -278,6 +278,60 @@ export const T = {
   accountCurrency: { es: 'Moneda de la Cuenta', en: 'Account Currency', fr: 'Devise du compte' },
   correspondentBank: { es: 'Banco Corresponsal', en: 'Correspondent Bank', fr: 'Banque correspondante' },
   correspondentAba: { es: 'ABA del Corresponsal', en: 'Correspondent ABA', fr: 'ABA correspondante' },
+
+  // ── DOBLE SALIDA: ficha externa vs canónico maestro de cierre
+  profileExterno:  { es: 'Ficha Externa', en: 'External Sheet', fr: 'Fiche externe' },
+  profileCanonico: { es: 'Canónico de Cierre', en: 'Closing Master', fr: 'Maître de clôture' },
+  btnDownloadExterno:  { es: '⬇ Descargar Ficha Externa (.docx)', en: '⬇ Download External Sheet (.docx)', fr: '⬇ Télécharger la fiche externe (.docx)' },
+  btnDownloadCanonico: { es: '⬇ Descargar Canónico de Cierre (.docx)', en: '⬇ Download Closing Master (.docx)', fr: '⬇ Télécharger le maître de clôture (.docx)' },
+  dobleSalidaNota: {
+    es: 'La Ficha Externa se comparte con broker, closing coordinator y notaría. El Canónico de Cierre es la fuente de verdad interna: lleva antecedentes, cierre y los números deletreados.',
+    en: 'The External Sheet is what you share with the broker, closing coordinator and notary. The Closing Master is the internal source of truth: prior deed, closing details and numbers spelled out.',
+    fr: 'La fiche externe se partage avec le courtier, le coordinateur de clôture et le notaire. Le maître de clôture est la source de vérité interne : antécédents, clôture et chiffres en toutes lettres.',
+  },
+
+  // ── 15. INMUEBLE
+  sec15: { es: '15. INMUEBLE', en: '15. PROPERTY', fr: '15. BIEN IMMOBILIER' },
+  condoName:  { es: 'Condominio / Desarrollo', en: 'Condominium / Development', fr: 'Copropriété / Développement' },
+  unitNumber: { es: 'Unidad / Lote', en: 'Unit / Lot', fr: 'Unité / Lot' },
+  propertyAddressMX: { es: 'Ubicación del Inmueble', en: 'Property Address', fr: 'Adresse du bien' },
+  predialAccount: { es: 'Cuenta Predial', en: 'Property Tax Account', fr: 'Compte foncier' },
+  cadastralKey:   { es: 'Clave Catastral', en: 'Cadastral Key', fr: 'Clé cadastrale' },
+  folioReal:      { es: 'Folio Real (RPP)', en: 'Real Folio (RPP)', fr: 'Folio réel (RPP)' },
+  phCondoName:  { es: 'Los Veneros', en: 'Los Veneros', fr: 'Los Veneros' },
+  phUnitNumber: { es: '204', en: '204', fr: '204' },
+  phPropertyAddr: { es: 'Carretera Punta de Mita km 5, Higuera Blanca, Bahía de Banderas, Nayarit', en: 'Carretera Punta de Mita km 5, Higuera Blanca, Bahía de Banderas, Nayarit', fr: 'Carretera Punta de Mita km 5, Higuera Blanca, Bahía de Banderas, Nayarit' },
+  phPredial:    { es: '12-345-678', en: '12-345-678', fr: '12-345-678' },
+  phCadastral:  { es: 'I-12-34-567-890', en: 'I-12-34-567-890', fr: 'I-12-34-567-890' },
+  phFolioReal:  { es: '123456', en: '123456', fr: '123456' },
+
+  // ── 16. ANTECEDENTES NOTARIALES
+  sec16: { es: '16. ANTECEDENTES NOTARIALES', en: '16. PRIOR DEED / TITLE HISTORY', fr: '16. ANTÉCÉDENTS NOTARIÉS' },
+  antecedentDeedNumber:   { es: 'Escritura Antecedente No.', en: 'Prior Deed No.', fr: 'Acte antérieur nº' },
+  antecedentNotaryNumber: { es: 'Notaría No.', en: 'Notary Office No.', fr: 'Étude notariale nº' },
+  antecedentNotaryCity:   { es: 'Plaza de la Notaría', en: 'Notary Location', fr: 'Ville de l\'étude' },
+  antecedentDate:         { es: 'Fecha de la Escritura', en: 'Deed Date', fr: 'Date de l\'acte' },
+  measuresAndBoundaries:  { es: 'Medidas y Colindancias', en: 'Measurements and Boundaries', fr: 'Mesures et limites' },
+  phDeedNumber:   { es: '17,779', en: '17,779', fr: '17,779' },
+  phNotaryNumber: { es: '29', en: '29', fr: '29' },
+  phNotaryCity:   { es: 'Bucerías, Nayarit', en: 'Bucerías, Nayarit', fr: 'Bucerías, Nayarit' },
+  phMeasures:     { es: 'AL NORTE en 12.50 metros con…', en: 'TO THE NORTH 12.50 meters with…', fr: 'AU NORD sur 12,50 mètres avec…' },
+  notaMeasures:   { es: 'Texto pesado: solo sale en el Canónico, nunca en la Ficha Externa.', en: 'Heavy text: Closing Master only, never on the External Sheet.', fr: 'Texte lourd : uniquement dans le maître de clôture.' },
+
+  // ── 17. DATOS DE CIERRE
+  sec17: { es: '17. DATOS DE CIERRE', en: '17. CLOSING DETAILS', fr: '17. DONNÉES DE CLÔTURE' },
+  priceUSD: { es: 'Precio (USD)', en: 'Price (USD)', fr: 'Prix (USD)' },
+  priceMXN: { es: 'Precio (MXN)', en: 'Price (MXN)', fr: 'Prix (MXN)' },
+  trustBank: { es: 'Institución Fiduciaria', en: 'Trustee Bank', fr: 'Institution fiduciaire' },
+  trustContractNumber: { es: 'Contrato de Fideicomiso No.', en: 'Trust Agreement No.', fr: 'Contrat de fiducie nº' },
+  notaryNumber: { es: 'Notaría del Cierre', en: 'Closing Notary', fr: 'Notaire de clôture' },
+  escrowCompany: { es: 'Compañía de Escrow', en: 'Escrow Company', fr: 'Société d\'entiercement' },
+  phPriceUSD: { es: '350000', en: '350000', fr: '350000' },
+  phPriceMXN: { es: '6300000', en: '6300000', fr: '6300000' },
+  phTrustContract: { es: '2110850-1', en: '2110850-1', fr: '2110850-1' },
+  phEscrow: { es: 'Stewart Title Latin America', en: 'Stewart Title Latin America', fr: 'Stewart Title Latin America' },
+  optOtherBank: { es: 'Otra', en: 'Other', fr: 'Autre' },
+  previewLetras: { es: 'En letra (se genera solo)', en: 'In words (auto-generated)', fr: 'En lettres (auto-généré)' },
 }
 
 // Helper: get translation

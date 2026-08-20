@@ -2,6 +2,9 @@
 import { useState } from 'react'
 import JSZip from 'jszip'
 import { LANGS, t } from './i18n'
+// Mismo motor que usa el servidor: la vista previa en letra que se ve aquí es
+// exactamente la que va a quedar impresa en el canónico.
+import { bloqueMonto, deletreoNotarial } from './lib/notarial'
 
 const C = {
   bg:'#080F1A',bgCard:'#0E1B2E',bgInput:'#111E30',
@@ -32,6 +35,9 @@ const DEMO_DATA={
   showIntermediary:true,isIntermediary:'No',intermediaryDetail:'',
   showBeneficialOwner:true,boName:'Claudia Rebeca Castillo Soto',boRelationship:'Cónyuge',boNationality:'Mexicana',boIdType:'INE',boIdNumber:'1974076048196',boCurp:'CASX800101MDFXXX00',boRfc:'',boAddress:'Brasil 1434, 5 de Diciembre, Puerto Vallarta, Jalisco, 48350',
   showBank:true,bankName:'BBVA México',accountBeneficiary:'Rolando Romero García',accountNumber:'0123456789',clabe:'012345678901234567',aba:'',swift:'BCMRMXMMPYV',bankAddress:'Av. Francisco Medina Ascencio, Puerto Vallarta, Jalisco',accountCurrency:'MXN',correspondentBank:'',correspondentAba:'',
+  showProperty:true,condoName:'Los Veneros',unitNumber:'204',propertyAddressMX:'Carretera Punta de Mita km 5, Higuera Blanca, Bahía de Banderas, Nayarit',predialAccount:'12-345-678',cadastralKey:'I-12-34-567-890',folioReal:'123456',
+  antecedentDeedNumber:'17779',antecedentNotaryNumber:'29',antecedentNotaryCity:'Bucerías, Nayarit',antecedentDate:'15/03/2019',measuresAndBoundaries:'AL NORTE en 12.50 metros con área común; AL SUR en 12.50 metros con vacío a jardín; AL ORIENTE en 9.80 metros con unidad 203; AL PONIENTE en 9.80 metros con fachada principal.',
+  showClosing:true,priceUSD:'350000',priceMXN:'6300000',trustBank:'Banorte',trustContractNumber:'2110850-1',notaryNumber:'29',escrowCompany:'Stewart Title Latin America',
 }
 
 const S={
@@ -125,28 +131,40 @@ export default function GeneralesGen(){
   const showIntermediary=!!data.showIntermediary
   const showBeneficialOwner=!!data.showBeneficialOwner
   const showBank=!!data.showBank
-  // Output profile: 'notarial' (lean) hides the financial/KYC cluster; 'bancario' shows it.
+  const showProperty=!!data.showProperty
+  const showClosing=!!data.showClosing
+  // Output profile — doble salida. 'notarial' es alias histórico de 'externo'
+  // (los JSON viejos lo traen así y deben seguir rindiendo igual).
   const profile=data.profile||'notarial'
-  const isBancario=profile==='bancario'
+  const isExterno=profile==='notarial'||profile==='externo'
+  const isCanonico=profile==='canonico'
+  // El clúster financiero/KYC lo pinta el bancario de siempre y el canónico.
+  const isBancario=profile==='bancario'||isCanonico
   const fideiSum=[1,2,3,4].reduce((s,n)=>s+(parseFloat(data['fidei'+n+'Porcentaje'])||0),0)
   const isWorking=(data.actividadPrincipal||'').includes('Working')||(data.actividadPrincipal||'')==='Trabajar'
 
   const filled=Object.keys(data).filter(k=>!k.startsWith('_')&&data[k]&&String(data[k]).trim()).length
 
-  const handleGenerate=async()=>{
+  // Doble salida: el perfil se pasa explícito por botón, sin depender del
+  // selector de arriba — así "Ficha Externa" siempre sale externa, aunque el
+  // formulario esté puesto en canónico (y al revés).
+  const handleGenerate=async(profileOverride)=>{
     if(!f('firstName')&&!f('lastName')){setError(T('errorRequired'));return}
-    setError('');setGenerating(true)
+    const perfil=profileOverride||profile
+    setError('');setGenerating(perfil)
     try{
-      const payload={...data,lang,fullName:[f('firstName'),f('lastName')].filter(Boolean).join(' '),homePhone:f('homePhone')||f('cellPhone')}
+      const payload={...data,lang,profile:perfil,fullName:[f('firstName'),f('lastName')].filter(Boolean).join(' '),homePhone:f('homePhone')||f('cellPhone')}
       const res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
       if(!res.ok)throw new Error()
       const blob=await res.blob()
       const url=URL.createObjectURL(blob)
       const a=document.createElement('a')
-      a.href=url;a.download=`GENERALES_${(f('lastName')||'CLIENTE').replace(/[^A-Z0-9]/gi,'_').toUpperCase().slice(0,20)}.docx`;a.click()
+      const apellido=(f('lastName')||'CLIENTE').replace(/[^A-Z0-9]/gi,'_').toUpperCase().slice(0,20)
+      const prefijo=perfil==='canonico'?'CANONICO_CIERRE':'GENERALES'
+      a.href=url;a.download=`${prefijo}_${apellido}.docx`;a.click()
       URL.revokeObjectURL(url)
     }catch{setError(T('errorGenerate'))}
-    setGenerating(false)
+    setGenerating('')
   }
   const handleSave=()=>{
     const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'})
@@ -241,7 +259,7 @@ export default function GeneralesGen(){
         <div style={{marginBottom:20,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
           <span style={{fontSize:11,fontWeight:'bold',color:C.muted,letterSpacing:'0.08em',textTransform:'uppercase'}}>{T('profileLabel')}</span>
           <div style={{display:'flex',gap:2,border:`1px solid ${C.border}`,borderRadius:5,overflow:'hidden'}}>
-            {[['notarial',T('profileNotarial')],['bancario',T('profileBancario')]].map(([v,l])=>(
+            {[['notarial',T('profileExterno')],['bancario',T('profileBancario')],['canonico',T('profileCanonico')]].map(([v,l])=>(
               <button key={v} onClick={()=>set('profile',v)} style={{
                 padding:'7px 16px',fontSize:11,fontWeight:'bold',cursor:'pointer',border:'none',fontFamily:'Arial,sans-serif',
                 background:profile===v?'rgba(201,168,76,0.2)':'transparent',
@@ -477,6 +495,73 @@ export default function GeneralesGen(){
           </>)}
           {/* ── end financial/KYC cluster */}
 
+          {/* ── 15/16. INMUEBLE + ANTECEDENTES NOTARIALES */}
+          <ToggleSecHdr label={T('sec15')} show={showProperty} onToggle={()=>set('showProperty',!showProperty)} color="#5BA88C"/>
+          <div style={{marginBottom:16}}/>
+          {showProperty&&(
+            <>
+              <Row2>
+                <Field fkey="condoName"  label={T('condoName')}  placeholder={T('phCondoName')}  value={f('condoName')}  onChange={set}/>
+                <Field fkey="unitNumber" label={T('unitNumber')} placeholder={T('phUnitNumber')} value={f('unitNumber')} onChange={set}/>
+              </Row2>
+              <Row1>
+                <Field fkey="propertyAddressMX" label={T('propertyAddressMX')} placeholder={T('phPropertyAddr')} value={f('propertyAddressMX')} onChange={set} type="textarea"/>
+              </Row1>
+
+              <SubLabel>{T('sec16')}</SubLabel>
+              <Row2>
+                <Field fkey="predialAccount" label={T('predialAccount')} placeholder={T('phPredial')}   value={f('predialAccount')} onChange={set}/>
+                <Field fkey="cadastralKey"   label={T('cadastralKey')}   placeholder={T('phCadastral')} value={f('cadastralKey')}   onChange={set}/>
+              </Row2>
+              <Row2>
+                <Field fkey="folioReal"            label={T('folioReal')}            placeholder={T('phFolioReal')}   value={f('folioReal')}            onChange={set}/>
+                <Field fkey="antecedentDeedNumber" label={T('antecedentDeedNumber')} placeholder={T('phDeedNumber')}  value={f('antecedentDeedNumber')} onChange={set}/>
+              </Row2>
+              <Row2>
+                <Field fkey="antecedentNotaryNumber" label={T('antecedentNotaryNumber')} placeholder={T('phNotaryNumber')} value={f('antecedentNotaryNumber')} onChange={set}/>
+                <Field fkey="antecedentNotaryCity"   label={T('antecedentNotaryCity')}   placeholder={T('phNotaryCity')}   value={f('antecedentNotaryCity')}   onChange={set}/>
+              </Row2>
+              <Row1>
+                <Field fkey="antecedentDate" label={T('antecedentDate')} placeholder={T('phDob')} value={f('antecedentDate')} onChange={set} type="date-text"/>
+              </Row1>
+              <Row1>
+                <Field fkey="measuresAndBoundaries" label={T('measuresAndBoundaries')} placeholder={T('phMeasures')} value={f('measuresAndBoundaries')} onChange={set} type="textarea"/>
+                <div style={{fontSize:10,color:C.dim,marginTop:4}}>⚠ {T('notaMeasures')}</div>
+              </Row1>
+            </>
+          )}
+
+          {/* ── 17. DATOS DE CIERRE */}
+          <ToggleSecHdr label={T('sec17')} show={showClosing} onToggle={()=>set('showClosing',!showClosing)} color="#5BA88C"/>
+          <div style={{marginBottom:16}}/>
+          {showClosing&&(
+            <>
+              <Row2>
+                <div>
+                  <Field fkey="priceUSD" label={T('priceUSD')} placeholder={T('phPriceUSD')} value={f('priceUSD')} onChange={set}/>
+                  {f('priceUSD')&&<div style={{fontSize:10,color:C.goldBright,marginTop:4,fontStyle:'italic'}}>{bloqueMonto(f('priceUSD'),'USD')}</div>}
+                </div>
+                <div>
+                  <Field fkey="priceMXN" label={T('priceMXN')} placeholder={T('phPriceMXN')} value={f('priceMXN')} onChange={set}/>
+                  {f('priceMXN')&&<div style={{fontSize:10,color:C.goldBright,marginTop:4,fontStyle:'italic'}}>{bloqueMonto(f('priceMXN'),'MXN')}</div>}
+                </div>
+              </Row2>
+              <Row2>
+                <Field fkey="trustBank" label={T('trustBank')} type="select"
+                  options={[optBlank(),opt('Banorte','Banorte'),opt('BanBajio','BanBajío'),opt('Scotiabank','Scotiabank'),opt('Monex','Monex'),opt('Other',T('optOtherBank'))]}
+                  value={f('trustBank')} onChange={set}/>
+                <div>
+                  <Field fkey="trustContractNumber" label={T('trustContractNumber')} placeholder={T('phTrustContract')} value={f('trustContractNumber')} onChange={set}/>
+                  {f('trustContractNumber')&&<div style={{fontSize:10,color:C.goldBright,marginTop:4,fontStyle:'italic'}}>{deletreoNotarial(f('trustContractNumber'))}</div>}
+                </div>
+              </Row2>
+              <Row2>
+                <Field fkey="notaryNumber"  label={T('notaryNumber')}  placeholder={T('phNotaryNumber')} value={f('notaryNumber')}  onChange={set}/>
+                <Field fkey="escrowCompany" label={T('escrowCompany')} placeholder={T('phEscrow')}       value={f('escrowCompany')} onChange={set}/>
+              </Row2>
+            </>
+          )}
+
           {/* ── 10. FIDEICOMISARIOS SUSTITUTOS */}
           <ToggleSecHdr label={T('sec10')} show={showFidei} onToggle={()=>set('showFidei',!showFidei)} color="#5BA88C"/>
           <div style={{marginBottom:16}}/>
@@ -669,12 +754,19 @@ export default function GeneralesGen(){
 
         {error&&<div style={{background:'rgba(231,76,60,0.1)',border:'1px solid rgba(231,76,60,0.3)',borderRadius:6,padding:'10px 16px',marginBottom:16,fontSize:13,color:'#E74C3C'}}>⚠ {error}</div>}
 
-        <div style={{display:'flex',gap:12,justifyContent:'flex-end',paddingTop:8}}>
+        {/* DOBLE SALIDA — un botón por documento, cada uno con su perfil fijo */}
+        <div style={{display:'flex',gap:12,justifyContent:'flex-end',paddingTop:8,flexWrap:'wrap'}}>
           <button style={S.btnSec} onClick={handleSave}>{T('btnSaveJSON')}</button>
-          <button style={{...S.btnPrimary,opacity:generating?0.6:1}} onClick={handleGenerate} disabled={generating}>
-            {generating?T('btnGenerating'):T('btnGenerate')}
+          <button style={{...S.btnSec,color:C.cream,borderColor:'rgba(245,240,232,0.35)',opacity:generating?0.6:1}}
+            onClick={()=>handleGenerate('externo')} disabled={!!generating}>
+            {generating==='externo'?T('btnGenerating'):T('btnDownloadExterno')}
+          </button>
+          <button style={{...S.btnPrimary,opacity:generating?0.6:1}}
+            onClick={()=>handleGenerate('canonico')} disabled={!!generating}>
+            {generating==='canonico'?T('btnGenerating'):T('btnDownloadCanonico')}
           </button>
         </div>
+        <div style={{marginTop:10,fontSize:11,color:C.dim,lineHeight:1.6,textAlign:'right'}}>{T('dobleSalidaNota')}</div>
 
         <div style={{marginTop:24,padding:'12px 16px',background:'rgba(27,58,92,0.3)',borderLeft:`3px solid ${C.gold}`,borderRadius:4,fontSize:11,color:C.dim,lineHeight:1.6}}>
           <strong style={{color:C.muted}}>i18n:</strong> {T('footerNote')}

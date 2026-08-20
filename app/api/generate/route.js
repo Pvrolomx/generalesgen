@@ -3,6 +3,7 @@ import {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
   AlignmentType, BorderStyle, WidthType, ShadingType, VerticalAlign,
 } from 'docx'
+import { derivarNotariales } from '../../lib/notarial.js'
 
 // docx depends on Node APIs; pin the route to the Node.js runtime (not Edge).
 export const runtime = 'nodejs'
@@ -99,6 +100,29 @@ const TRANSLATIONS = {
   sec12:           { es:'12. BENEFICIARIO CONTROLADOR', en:'12. BENEFICIAL OWNER', fr:'12. BÉNÉFICIAIRE EFFECTIF' },
   sec13:           { es:'13. DATOS BANCARIOS', en:'13. BANKING DETAILS', fr:'13. COORDONNÉES BANCAIRES' },
   sec14:           { es:'14. EMPRESA / EMPLEADOR', en:'14. COMPANY / EMPLOYER', fr:'14. ENTREPRISE / EMPLOYEUR' },
+  // ── Doble salida: inmueble · antecedentes notariales · cierre
+  sec15:           { es:'15. INMUEBLE', en:'15. PROPERTY', fr:'15. BIEN IMMOBILIER' },
+  sec16:           { es:'16. ANTECEDENTES NOTARIALES', en:'16. PRIOR DEED / TITLE HISTORY', fr:'16. ANTÉCÉDENTS NOTARIÉS' },
+  sec17:           { es:'17. DATOS DE CIERRE', en:'17. CLOSING DETAILS', fr:'17. DONNÉES DE CLÔTURE' },
+  condoName:       { es:'Condominio / Desarrollo', en:'Condominium / Development', fr:'Copropriété / Développement' },
+  unitNumber:      { es:'Unidad / Lote', en:'Unit / Lot', fr:'Unité / Lot' },
+  propertyAddressMX:{ es:'Ubicación del Inmueble', en:'Property Address', fr:'Adresse du bien' },
+  predialAccount:  { es:'Cuenta Predial', en:'Property Tax Account', fr:'Compte foncier' },
+  cadastralKey:    { es:'Clave Catastral', en:'Cadastral Key', fr:'Clé cadastrale' },
+  folioReal:       { es:'Folio Real', en:'Real Folio (RPP)', fr:'Folio réel' },
+  antecedentDeedNumber:  { es:'Escritura Antecedente No.', en:'Prior Deed No.', fr:'Acte antérieur nº' },
+  antecedentNotaryNumber:{ es:'Notaría No.', en:'Notary Office No.', fr:'Étude notariale nº' },
+  antecedentNotaryCity:  { es:'Plaza de la Notaría', en:'Notary Location', fr:'Ville de l\'étude' },
+  antecedentDate:  { es:'Fecha de la Escritura', en:'Deed Date', fr:'Date de l\'acte' },
+  measuresAndBoundaries: { es:'Medidas y Colindancias', en:'Measurements and Boundaries', fr:'Mesures et limites' },
+  priceUSD:        { es:'Precio (USD)', en:'Price (USD)', fr:'Prix (USD)' },
+  priceMXN:        { es:'Precio (MXN)', en:'Price (MXN)', fr:'Prix (MXN)' },
+  trustBank:       { es:'Institución Fiduciaria', en:'Trustee Bank', fr:'Institution fiduciaire' },
+  trustContractNumber:{ es:'Contrato de Fideicomiso No.', en:'Trust Agreement No.', fr:'Contrat de fiducie nº' },
+  notaryNumber:    { es:'Notaría del Cierre', en:'Closing Notary', fr:'Notaire de clôture' },
+  escrowCompany:   { es:'Compañía de Escrow', en:'Escrow Company', fr:'Société d\'entiercement' },
+  // Sufijo de los subconceptos pre-cocinados (solo perfil canónico)
+  enLetras:        { es:'en letra', en:'in words', fr:'en lettres' },
   otherNationality:{ es:'Segunda Nacionalidad', en:'Second Nationality', fr:'Deuxième nationalité' },
   sourceOfFunds:   { es:'Origen de Recursos', en:'Source of Funds', fr:'Origine des fonds' },
   sourceDefault:   { es:'Ahorros', en:'Savings', fr:'Épargne' },
@@ -235,6 +259,24 @@ const LABEL_MAP = {
   ref2Phone:         'refPhone',
   ref2Email:         'email',
   ref2Address:       'refAddress',
+  // ── Doble salida: inmueble · antecedentes · cierre
+  condoName:             'condoName',
+  unitNumber:            'unitNumber',
+  propertyAddressMX:     'propertyAddressMX',
+  predialAccount:        'predialAccount',
+  cadastralKey:          'cadastralKey',
+  folioReal:             'folioReal',
+  antecedentDeedNumber:  'antecedentDeedNumber',
+  antecedentNotaryNumber:'antecedentNotaryNumber',
+  antecedentNotaryCity:  'antecedentNotaryCity',
+  antecedentDate:        'antecedentDate',
+  measuresAndBoundaries: 'measuresAndBoundaries',
+  priceUSD:              'priceUSD',
+  priceMXN:              'priceMXN',
+  trustBank:             'trustBank',
+  trustContractNumber:   'trustContractNumber',
+  notaryNumber:          'notaryNumber',
+  escrowCompany:         'escrowCompany',
 }
 
 // ─── VALUE LABELS ────────────────────────────────────────────────────
@@ -464,6 +506,33 @@ const SECTIONS = [
     keys: ['positionInCompany', 'companyName', 'companyType', 'companyPhone', 'companyAddress'],
     optional: true,
   },
+  {
+    // Property. Renders in EVERY profile, but the external sheet shows only the
+    // identifying summary (leanKeys); registry identifiers are canonical-only.
+    titleKey: 'sec15',
+    keys: ['condoName', 'unitNumber', 'propertyAddressMX', 'predialAccount', 'cadastralKey', 'folioReal'],
+    leanKeys: ['condoName', 'unitNumber', 'propertyAddressMX'],
+    gate: 'showProperty',
+    optional: true,
+  },
+  {
+    // Prior deed / title history. Carries measuresAndBoundaries, the heavy text
+    // that has no business in a sheet meant for a broker — canonical only.
+    titleKey: 'sec16',
+    keys: ['antecedentDeedNumber', 'antecedentNotaryNumber', 'antecedentNotaryCity',
+           'antecedentDate', 'measuresAndBoundaries'],
+    gate: 'showProperty',
+    canonicoOnly: true,
+    optional: true,
+  },
+  {
+    // Closing cluster: price, trust, notary, escrow. Financial by nature.
+    titleKey: 'sec17',
+    keys: ['priceUSD', 'priceMXN', 'trustBank', 'trustContractNumber', 'notaryNumber', 'escrowCompany'],
+    gate: 'showClosing',
+    financial: true,
+    optional: true,
+  },
 ]
 
 // ─── BUILDERS ────────────────────────────────────────────────────────
@@ -577,10 +646,25 @@ function buildDocument(data, lang) {
   const TT = (key) => i18nT(key, lang)
   const getLabel = (key) => TT(LABEL_MAP[key]) || key
 
-  // Output profile: 'notarial' (default, lean) omits the financial/KYC cluster
-  // (source of funds, intermediary, beneficial owner, banking). 'bancario' includes it.
-  const profile = data.profile || 'notarial'
+  // Output profile — DOBLE SALIDA:
+  //   'externo'/'notarial' → ficha limpia para broker, closing coordinator o
+  //                          notaría: generales + resumen del inmueble. Sin
+  //                          clúster bancario y sin textos pesados.
+  //   'bancario'           → el de siempre: lean + clúster financiero/KYC.
+  //   'canonico'           → maestro de cierre: TODO lo activado, más los
+  //                          números deletreados.
+  // 'notarial' se conserva como alias de 'externo' para que los JSON y .docx
+  // guardados antes de este cambio sigan renderizando igual.
+  const rawProfile = data.profile || 'notarial'
+  const profile = rawProfile === 'externo' ? 'notarial' : rawProfile
+  const isCanonico = profile === 'canonico'
+  const showsFinancial = isCanonico || profile === 'bancario'
   const FINANCIAL_SECTIONS = ['sec11', 'sec12', 'sec13', 'sec14']
+
+  // Números pre-cocinados: se recalculan desde los valores actuales, nunca se
+  // heredan del JSON cargado (un valor corregido no debe arrastrar su deletreo
+  // viejo). Solo se imprimen en el canónico; el round-trip los guarda siempre.
+  const derivados = derivarNotariales(data)
 
   const children = []
 
@@ -708,8 +792,17 @@ function buildDocument(data, lang) {
 
   // ── SECTIONS
   SECTIONS.forEach((sec) => {
-    // Financial/KYC cluster only renders in the "bancario" profile.
-    if (FINANCIAL_SECTIONS.includes(sec.titleKey) && profile !== 'bancario') return
+    // Financial/KYC cluster: hidden from the external sheet.
+    if (FINANCIAL_SECTIONS.includes(sec.titleKey) && !showsFinancial) return
+    if (sec.financial && !showsFinancial) return
+    // Heavy/registry sections belong to the closing master only.
+    if (sec.canonicoOnly && !isCanonico) return
+    // Toggle-gated sections (showProperty / showClosing).
+    if (sec.gate && !data[sec.gate]) return
+
+    // The external sheet prints only the identifying subset when one is declared.
+    const secKeys = (!isCanonico && sec.leanKeys) ? sec.leanKeys : sec.keys
+
     // Skip optional sections if all fields are empty
     if (sec.optional) {
       // Sections built manually from keys outside sec.keys activate on their
@@ -718,7 +811,7 @@ function buildDocument(data, lang) {
           sec.titleKey === 'sec10' ? [1, 2, 3, 4].some(n => data[`fidei${n}Name`] && String(data[`fidei${n}Name`]).trim())
         : sec.titleKey === 'sec12' ? !!data.showBeneficialOwner
         : sec.titleKey === 'sec13' ? !!data.showBank
-        : sec.keys.some(k => data[k] && String(data[k]).trim())
+        : secKeys.some(k => data[k] && String(data[k]).trim())
       if (!hasData) return
     }
     // Keys that should not render an empty row (e.g. blank for Mexicans).
@@ -745,7 +838,7 @@ function buildDocument(data, lang) {
     }
     const pushSub = (row) => { if (row) rows.push(row) }
 
-    sec.keys
+    secKeys
       .filter(key => {
         // Hide company fields for retired/unemployed clients (ignore stale JSON).
         if (notWorking && COMPANY_KEYS.includes(key)) return false
@@ -768,6 +861,13 @@ function buildDocument(data, lang) {
           ? normalizeAuthority(rawVal)
           : resolveValue(rawVal, lang, data.sexo)
         pushMain(label, raw)
+        // Canónico: debajo del dato crudo, su forma deletreada/en letra, lista
+        // para copiarse al proyecto de escritura sin volver a teclearla.
+        if (isCanonico) {
+          // En montos gana el bloque completo (cifra + letra entre paréntesis).
+          const dv = derivados[`${key}_completo`] || derivados[`${key}_spelled`] || derivados[`${key}_letras`]
+          if (dv) pushSub(subFieldRow(TT('enLetras'), dv))
+        }
       })
 
     // Merge manual concept/subconcept groups into the affected sections.
@@ -878,11 +978,20 @@ function buildDocument(data, lang) {
     }),
   )
 
+  // Payload del round-trip. Se purgan los derivados que vinieran en el JSON
+  // cargado ANTES de mezclar los recién calculados: si un RFC se corrigió, su
+  // deletreo viejo no puede sobrevivir escondido en el XML.
+  const sinDerivados = Object.fromEntries(
+    Object.entries(data).filter(([k]) => !/_(spelled|letras|completo)$/.test(k))
+  )
+  const payloadCanonico = { ...sinDerivados, ...derivados }
+
   return new Document({
     // Embed the full payload as a custom document property so the DOCX can be
     // re-loaded into the form later (docProps/custom.xml → generalesgen_data).
+    // Lleva además los campos pre-cocinados (_spelled / _letras).
     customProperties: [
-      { name: 'generalesgen_data', value: JSON.stringify(data) },
+      { name: 'generalesgen_data', value: JSON.stringify(payloadCanonico) },
     ],
     sections: [{
       properties: {
