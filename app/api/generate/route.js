@@ -646,19 +646,17 @@ function buildDocument(data, lang) {
   const TT = (key) => i18nT(key, lang)
   const getLabel = (key) => TT(LABEL_MAP[key]) || key
 
-  // Output profile — DOBLE SALIDA:
-  //   'externo'/'notarial' → ficha limpia para broker, closing coordinator o
-  //                          notaría: generales + resumen del inmueble. Sin
-  //                          clúster bancario y sin textos pesados.
-  //   'bancario'           → el de siempre: lean + clúster financiero/KYC.
-  //   'canonico'           → maestro de cierre: TODO lo activado, más los
-  //                          números deletreados.
-  // 'notarial' se conserva como alias de 'externo' para que los JSON y .docx
-  // guardados antes de este cambio sigan renderizando igual.
+  // Output profile — DOBLE SALIDA, modelo binario:
+  //   'canonico'            → Canónico Maestro: TODO lo activado (clúster
+  //                           financiero/KYC, antecedentes, medidas, números
+  //                           deletreados).
+  //   'externo'/'notarial'  → Ficha Externa limpia (default): omite el clúster
+  //                           financiero/KYC y los textos pesados de medidas.
+  // 'bancario' es legado → se trata como canónico para no romper los JSON/.docx
+  // guardados antes de este cambio.
   const rawProfile = data.profile || 'notarial'
-  const profile = rawProfile === 'externo' ? 'notarial' : rawProfile
-  const isCanonico = profile === 'canonico'
-  const showsFinancial = isCanonico || profile === 'bancario'
+  const isCanonico = rawProfile === 'canonico' || rawProfile === 'bancario'
+  const showsFinancial = isCanonico
   const FINANCIAL_SECTIONS = ['sec11', 'sec12', 'sec13', 'sec14']
 
   // Números pre-cocinados: se recalculan desde los valores actuales, nunca se

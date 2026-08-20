@@ -29,7 +29,6 @@ const DEMO_DATA={
   showRef1:true,ref1Name:'Claudia Rebeca Castillo Soto',ref1Address:'Paseo del Arque 59, Las Ceibas, Bahía de Banderas, Nayarit, 63735',ref1Phone:'322 306 8482',ref1Email:'claudia@castlesolutions.biz',
   showRef2:true,ref2Name:'Sergio Arturo Miramontes Macías',ref2Address:'Bolivia 1008, 5 de Diciembre, Puerto Vallarta, Jalisco, 48350',ref2Phone:'322 150 6996',ref2Email:'smiramontesm@yahoo.com',
   showFidei:true,fidei1Name:'Claudia Rebeca Castillo Soto',fidei1Porcentaje:'100',
-  profile:'bancario',
   showDualNat:true,otherNationality:'American',
   sourceOfFunds:'Ahorros',
   showIntermediary:true,isIntermediary:'No',intermediaryDetail:'',
@@ -159,13 +158,11 @@ export default function GeneralesGen(){
   const showBank=!!data.showBank
   const showProperty=!!data.showProperty
   const showClosing=!!data.showClosing
-  // Output profile — doble salida. 'notarial' es alias histórico de 'externo'
-  // (los JSON viejos lo traen así y deben seguir rindiendo igual).
+  // El perfil de salida lo decide cada botón de descarga (Ficha Externa /
+  // Canónico Maestro), no un selector en la cabecera. El formulario ya no
+  // alterna por perfil: se captura todo y la salida se filtra en el server.
+  // Se conserva sólo como respaldo del fallback en handleGenerate.
   const profile=data.profile||'notarial'
-  const isExterno=profile==='notarial'||profile==='externo'
-  const isCanonico=profile==='canonico'
-  // El clúster financiero/KYC lo pinta el bancario de siempre y el canónico.
-  const isBancario=profile==='bancario'||isCanonico
   const fideiSum=[1,2,3,4].reduce((s,n)=>s+(parseFloat(data['fidei'+n+'Porcentaje'])||0),0)
   const isWorking=(data.actividadPrincipal||'').includes('Working')||(data.actividadPrincipal||'')==='Trabajar'
 
@@ -279,19 +276,6 @@ export default function GeneralesGen(){
         <div style={{marginBottom:16}}>
           <h2 style={{fontSize:20,color:C.gold,margin:'0 0 6px',fontFamily:'Georgia,serif'}}>{T('appSubtitle')}</h2>
           <p style={{fontSize:12,color:C.muted,margin:0}}>{T('formSubtitle')}</p>
-        </div>
-
-        {/* OUTPUT PROFILE — preset of sections to render */}
-        <div style={{marginBottom:20,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-          <span style={{fontSize:11,fontWeight:'bold',color:C.muted,letterSpacing:'0.08em',textTransform:'uppercase'}}>{T('profileLabel')}</span>
-          <div style={{display:'flex',gap:2,border:`1px solid ${C.border}`,borderRadius:5,overflow:'hidden'}}>
-            {[['notarial',T('profileExterno')],['bancario',T('profileBancario')],['canonico',T('profileCanonico')]].map(([v,l])=>(
-              <button key={v} onClick={()=>set('profile',v)} style={{
-                padding:'7px 16px',fontSize:11,fontWeight:'bold',cursor:'pointer',border:'none',fontFamily:'Arial,sans-serif',
-                background:profile===v?'rgba(201,168,76,0.2)':'transparent',
-                color:profile===v?C.gold:C.muted,transition:'all 0.15s'}}>{l}</button>
-            ))}
-          </div>
         </div>
 
         <div style={S.card}>
@@ -430,8 +414,8 @@ export default function GeneralesGen(){
             {isEmployed&&<Field fkey="occupationDetail" label={T('occupationDetail')} placeholder={T('phOccupation')} value={f('occupationDetail')} onChange={set}/>}
           </Row2>
 
-          {/* ── FINANCIAL / KYC CLUSTER — only in the "Bancario" output profile */}
-          {isBancario&&(<>
+          {/* ── FINANCIAL / KYC CLUSTER — captura siempre disponible; cada bloque
+              tiene su propio toggle. Su SALIDA solo va en el Canónico Maestro. */}
           {/* ── 11. ORIGEN DE RECURSOS / KYC */}
           <SecHdr label={T('sec11')}/>
           <Row1>
@@ -518,7 +502,6 @@ export default function GeneralesGen(){
               <Row1><Field fkey="companyAddress" label={T('companyAddress')} placeholder={T('phCompanyAddr')} value={f('companyAddress')} onChange={set} type="textarea"/></Row1>
             </>
           )}
-          </>)}
           {/* ── end financial/KYC cluster */}
 
           {/* ── 15/16. INMUEBLE + ANTECEDENTES NOTARIALES */}

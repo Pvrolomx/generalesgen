@@ -248,10 +248,6 @@ export const T = {
   optEduDoc:     { es: 'Doctorado', en: 'PhD', fr: 'Doctorat' },
   optEduPos:     { es: 'Posgrado', en: 'Postgraduate', fr: 'Post-graduate' },
 
-  // ── Perfil de salida (preset de secciones a imprimir)
-  profileLabel:    { es: 'Perfil de salida', en: 'Output profile', fr: 'Profil de sortie' },
-  profileNotarial: { es: 'Notarial', en: 'Notarial', fr: 'Notarial' },
-  profileBancario: { es: 'Bancario / KYC', en: 'Banking / KYC', fr: 'Bancaire / KYC' },
   // ── Extensión: doble nacionalidad · KYC · beneficiario controlador · datos bancarios
   sec11: { es: '11. ORIGEN DE RECURSOS / KYC', en: '11. SOURCE OF FUNDS / KYC', fr: '11. ORIGINE DES FONDS / KYC' },
   sec12: { es: '12. BENEFICIARIO CONTROLADOR', en: '12. BENEFICIAL OWNER', fr: '12. BÉNÉFICIAIRE EFFECTIF' },
@@ -279,9 +275,7 @@ export const T = {
   correspondentBank: { es: 'Banco Corresponsal', en: 'Correspondent Bank', fr: 'Banque correspondante' },
   correspondentAba: { es: 'ABA del Corresponsal', en: 'Correspondent ABA', fr: 'ABA correspondante' },
 
-  // ── DOBLE SALIDA: ficha externa vs canónico maestro de cierre
-  profileExterno:  { es: 'Ficha Externa', en: 'External Sheet', fr: 'Fiche externe' },
-  profileCanonico: { es: 'Canónico de Cierre', en: 'Closing Master', fr: 'Maître de clôture' },
+  // ── DOBLE SALIDA: botones de descarga (ficha externa vs canónico maestro)
   btnDownloadExterno:  { es: '⬇ Descargar Ficha Externa (.docx)', en: '⬇ Download External Sheet (.docx)', fr: '⬇ Télécharger la fiche externe (.docx)' },
   btnDownloadCanonico: { es: '⬇ Descargar Canónico de Cierre (.docx)', en: '⬇ Download Closing Master (.docx)', fr: '⬇ Télécharger le maître de clôture (.docx)' },
   dobleSalidaNota: {
