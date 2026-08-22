@@ -304,6 +304,10 @@ const VALUE_LABELS = {
   Divorced:    { es:'Divorciado(a)', en:'Divorced', fr:'Divorcé(e)' },
   Widowed:     { es:'Viudo(a)', en:'Widowed', fr:'Veuf/Veuve' },
   CommonLaw:   { es:'Unión libre', en:'Common Law', fr:'Union de fait' },
+  // Matrimonio celebrado fuera de México: un acta extranjera NO consigna
+  // régimen patrimonial, así que asentar uno sería inventarlo. Esta clave
+  // existe justamente para no imprimir la fila de régimen (ver maritalGroup).
+  MarriedAbroad: { es:'Casado(a) en el extranjero', en:'Married abroad', fr:"Marié(e) à l'étranger" },
   // maritalRegime
   SepProp:     { es:'Bienes Separados', en:'Separate Property', fr:'Séparation de biens' },
   CommProp:    { es:'Sociedad Conyugal', en:'Community Property', fr:'Communauté de biens' },
@@ -390,6 +394,8 @@ const GENDERED_MARITAL = {
   Divorced: { M:{es:'Divorciado',en:'Divorced',fr:'Divorcé'},     F:{es:'Divorciada',en:'Divorced',fr:'Divorcée'} },
   Widowed:  { M:{es:'Viudo',en:'Widowed',fr:'Veuf'},              F:{es:'Viuda',en:'Widowed',fr:'Veuve'} },
   CommonLaw:{ M:{es:'Unión libre',en:'Common Law',fr:'Union de fait'}, F:{es:'Unión libre',en:'Common Law',fr:'Union de fait'} },
+  MarriedAbroad:{ M:{es:'Casado en el extranjero',en:'Married abroad',fr:"Marié à l'étranger"},
+                  F:{es:'Casada en el extranjero',en:'Married abroad',fr:"Mariée à l'étranger"} },
 }
 // Gendered occupation-status forms by sexo (M/F). Same mechanism as marital.
 const GENDERED_OCCUPATION = {
@@ -757,8 +763,12 @@ export function buildDocument(data, lang) {
     const ms = data.maritalStatus
     if (!ms || !String(ms).trim()) return
     pushMain(TT('maritalStatus'), resolveValue(ms, lang, data.sexo))
-    const isMarried = ms === 'Married' || ms === 'CommonLaw'
-    if (isMarried) pushSub(subFieldRow(TT('regimen'), resolveValue(data.maritalRegime || '', lang, data.sexo, 'maritalRegime')))
+    // El régimen patrimonial es un concepto del matrimonio MEXICANO. Casado en
+    // el extranjero lleva cónyuge pero NO lleva régimen: el acta extranjera no
+    // lo consigna y asentarlo sería inventarlo. No "arreglar" agregando
+    // MarriedAbroad a esta condición.
+    const showsRegime = ms === 'Married' || ms === 'CommonLaw'
+    if (showsRegime) pushSub(subFieldRow(TT('regimen'), resolveValue(data.maritalRegime || '', lang, data.sexo, 'maritalRegime')))
     pushSub(subFieldRow(TT('nombreConyuge'), data.spouseName || ''))
   }
   const idGroup = (pushMain, pushSub) => {

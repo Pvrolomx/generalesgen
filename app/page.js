@@ -142,7 +142,11 @@ export default function GeneralesGen(){
   const isUS=nat==='American'
   const isCanadian=nat==='Canadian'
   const isForeign=!!nat&&!isMexican
-  const isMarried=data.maritalStatus==='Married'||data.maritalStatus==='CommonLaw'
+  // Dos preguntas distintas: quién tiene cónyuge que asentar, y quién lleva
+  // régimen patrimonial. El casado en el extranjero tiene lo primero pero no
+  // lo segundo (su acta no consigna régimen).
+  const hasSpouse=data.maritalStatus==='Married'||data.maritalStatus==='CommonLaw'||data.maritalStatus==='MarriedAbroad'
+  const showsRegime=data.maritalStatus==='Married'||data.maritalStatus==='CommonLaw'
   const isEmployed=data.occupation==='Employed'
   const isRetired=data.occupation==='Retired'||data.occupation==='Unemployed'
   const legalStatus=data.legalStatus||''
@@ -295,17 +299,17 @@ export default function GeneralesGen(){
               options={[optBlank(),opt('Mexicana',T('optNatMex')),opt('American',T('optNatUS')),opt('Canadian',T('optNatCA')),opt('Other',T('optNatOther'))]}
               value={f('nationality')} onChange={set}/>
             <Field fkey="maritalStatus" label={T('maritalStatus')} type="select"
-              options={[optBlank(),opt('Single',T('optSingle')),opt('Married',T('optMarried')),opt('Divorced',T('optDivorced')),opt('Widowed',T('optWidowed')),opt('CommonLaw',T('optCommonLaw'))]}
+              options={[optBlank(),opt('Single',T('optSingle')),opt('Married',T('optMarried')),opt('MarriedAbroad',T('optMarriedAbroad')),opt('Divorced',T('optDivorced')),opt('Widowed',T('optWidowed')),opt('CommonLaw',T('optCommonLaw'))]}
               value={f('maritalStatus')} onChange={set}/>
           </Row2>
-          {isMarried&&(
+          {showsRegime&&(
             <Row1>
               <Field fkey="maritalRegime" label={T('maritalRegime')} type="select"
                 options={[optBlank(),opt('SepProp',T('optSepProp')),opt('CommProp',T('optCommProp'))]}
                 value={f('maritalRegime')} onChange={set}/>
             </Row1>
           )}
-          {isMarried&&(
+          {hasSpouse&&(
             <Row1>
               <Field fkey="spouseName" label={T('spouseName')} placeholder={T('phSpouseName')} value={f('spouseName')} onChange={set}/>
             </Row1>

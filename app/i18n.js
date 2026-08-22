@@ -81,6 +81,7 @@ export const T = {
   optDivorced:    { es: 'Divorciado(a) / Divorced', en: 'Divorced / Divorciado(a)', fr: 'Divorcé(e)' },
   optWidowed:     { es: 'Viudo(a) / Widowed', en: 'Widowed / Viudo(a)', fr: 'Veuf/Veuve' },
   optCommonLaw:   { es: 'Unión libre / Common Law', en: 'Common Law / Unión libre', fr: 'Union de fait / Unión libre' },
+  optMarriedAbroad: { es: 'Casado(a) en el extranjero / Married abroad', en: 'Married abroad / Casado(a) en el extranjero', fr: "Marié(e) à l'étranger" },
   optSepProp:     { es: 'Bienes Separados / Separate Property', en: 'Separate Property / Bienes Separados', fr: 'Séparation de biens' },
   optCommProp:    { es: 'Sociedad Conyugal / Community Property', en: 'Community Property / Sociedad Conyugal', fr: 'Communauté de biens' },
   optNatMex:      { es: 'Mexicana', en: 'Mexican / Mexicana', fr: 'Mexicaine / Mexicana' },
