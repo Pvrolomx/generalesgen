@@ -1,2 +1,6 @@
 node_modules/
 .next/
+
+# Drivers headless de expedientes: traen PII de cliente (pasaportes,
+# CURP, domicilios). Se quedan en disco, NUNCA en el historial de git.
+generar_*.mjs
