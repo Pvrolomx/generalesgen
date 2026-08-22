@@ -190,6 +190,35 @@ const DELETREAR = [
 ]
 const FECHAS = ['dob', 'antecedentDate']
 
+// ─── ¿Es un identificador, o es una nota? ────────────────────────────
+// El deletreo es para CÓDIGOS. Cuando el dato todavía no existe, el campo
+// suele traer una nota en su lugar ("Pendiente homoclave (Tramitado en SAT
+// GDL)") y deletrearla escupe basura en el documento:
+//   "RFC Pendiente homoclave … en letra … (pe, e, ene, de, i, e, e…"
+// Por eso solo se deletrea lo que TIENE FORMA de identificador; lo demás
+// simplemente no genera su fila "en letra".
+const FORMA = {
+  rfc:   /^([A-ZÑ&]{3}|[A-ZÑ&]{4})\d{6}[A-Z\d]{3}$/i,   // 12 (moral) o 13 (física)
+  curp:  /^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z\d]\d$/i,       // 18
+  ssn:   /^\d{3}-?\d{2}-?\d{4}$/,
+  clabe: /^\d{18}$/,
+  aba:   /^\d{9}$/,
+  swift: /^[A-Z]{6}[A-Z\d]{2}([A-Z\d]{3})?$/i,          // 8 u 11
+}
+// Para el resto (pasaportes, folios reales, cuentas prediales, claves
+// catastrales…) no hay un formato único, así que se pide lo mínimo que
+// separa un código de una frase: sin espacios y con al menos un dígito.
+// "AC536054" pasa · "17,779" pasa · "Pendiente" no · "En trámite" no.
+const FORMA_GENERICA = /^[A-Za-z0-9][A-Za-z0-9\-/.,]*$/
+
+function esIdentificador(campo, valor) {
+  const v = String(valor == null ? '' : valor).trim()
+  if (!v) return false
+  const estricta = FORMA[campo]
+  if (estricta) return estricta.test(v)
+  return FORMA_GENERICA.test(v) && /\d/.test(v)
+}
+
 /**
  * Devuelve SOLO los campos derivados, recalculados desde los valores
  * actuales. Se recalculan siempre (nunca se confía en los que vengan en
@@ -199,7 +228,7 @@ export function derivarNotariales(data = {}) {
   const out = {}
   for (const k of DELETREAR) {
     const v = data[k]
-    if (v && String(v).trim()) out[k + '_spelled'] = deletreoNotarial(v)
+    if (esIdentificador(k, v)) out[k + '_spelled'] = deletreoNotarial(v)
   }
   for (const k of FECHAS) {
     const v = data[k]
