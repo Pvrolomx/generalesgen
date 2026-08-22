@@ -1,7 +1,7 @@
 # generalesgen — Contexto de proyecto (HO de la app)
 
 Generador de la hoja **"Información General del Cliente"**. Entra un **JSON**, sale un **.docx** trilingüe (ES/EN/FR).
-Repo: `github.com/Pvrolomx/generalesgen` (org **Pvrolomx**). Ruta canónica local: `C:\Users\pvrol\Desktop\Ofertagen\generalesgen`.
+Repo: `github.com/Pvrolomx/generalesgen` (org **Pvrolomx**). Ruta canónica local: `C:\Users\pvrol\Desktop\Panaderia\generalesgen`.
 
 > **Dos documentos, dos propósitos:**
 > - **Este `CLAUDE.md`** = mantener/operar la APP (repo, correr, deploy, código, bugs).
@@ -18,7 +18,7 @@ Repo: `github.com/Pvrolomx/generalesgen` (org **Pvrolomx**). Ruta canónica loca
 
 ## Correr
 ```
-preview_start name=generalesgen        # puerto 3000 (vía .claude/launch.json en Desktop\Ofertagen)
+preview_start name=generalesgen        # puerto 3000 (vía .claude/launch.json en Desktop\Panaderia)
 # o headless:
 cd generalesgen && npm install && npm run dev -- -p 3000
 ```
@@ -27,10 +27,16 @@ cd generalesgen && npm install && npm run dev -- -p 3000
 ```
 app/
 ├── page.js               (~760 L) UI del formulario + DEMO_DATA (semilla con datos de Rolo) + loader JSON/docx
-├── api/generate/route.js (~990 L) EL núcleo: construye el docx con `docx`, i18n inline, mapas de género
-├── lib/notarial.js       (~170 L) pre-cocinado notarial: deletreo, número→letras, fecha→letras
+├── lib/builder.js        (~1000 L) EL núcleo: construye el docx con `docx`, i18n inline, mapas de género
+├── api/generate/route.js  (~30 L) solo la ruta: valida catálogos, llama al builder, empaqueta y responde
+├── lib/notarial.js       (~230 L) pre-cocinado notarial: deletreo, número→letras, fecha→letras
 └── i18n.js               (~310 L) traducciones de la UI (ES/EN/FR)
 ```
+**El núcleo vive FUERA de la ruta a propósito** (desacople 2026-08-22): `builder.js` solo depende de
+`docx` y `notarial.js` — nada de `next/*`. Así lo importan por igual la ruta de Next y los scripts
+headless de lote (`generar_*.mjs`, gitignoreados porque traen PII de cliente), que arman el `.docx`
+con `Packer.toBuffer()` sin levantar servidor. Antes había que parchear el import de `next/server`
+para lograrlo; ya no.
 
 ## Doble salida (2026-08-17)
 Dos documentos del MISMO formulario, cada uno con su botón:
@@ -58,6 +64,28 @@ Dos documentos del MISMO formulario, cada uno con su botón:
   **Se recalculan SIEMPRE** y se purgan los que vengan en el JSON cargado: un RFC corregido no puede
   arrastrar su deletreo viejo escondido en el XML. Se imprimen solo en el canónico; el round-trip los
   guarda en los tres perfiles. El mismo módulo se importa en `page.js` para la vista previa en vivo.
+
+## Validación de catálogos (2026-08-22)
+`CLOSED_CATALOGS` en `builder.js` lista los campos cuyo valor **debe** ser una clave del catálogo:
+`maritalRegime`, `idType`, `legalStatus`, `sexo`. Una clave inválida ya **no se imprime cruda**: sale
+en rojo, negritas y resaltada en amarillo con la leyenda `VALOR NO RECONOCIDO — REVISAR`, y la API
+responde con el header `X-Generalesgen-Warnings` (+ `console.warn`). No tira 400: el documento se
+genera igual para no romper una corrida en lote a la mitad. `collectCatalogWarnings(data)` está
+exportado del builder para que los scripts headless hagan el mismo chequeo antes de empaquetar.
+*(Origen: `maritalRegime:"SepBienes"` — clave inexistente — se imprimió literal en los generales de
+un expediente real y nadie se enteró.)*
+
+⚠ **`maritalStatus` y `occupation` quedaron FUERA a propósito.** Ahí el texto libre es un workaround
+sancionado (`"Jubilada"`, `"Trabajador independiente"`) y debe seguir pasando tal cual. No los agregues.
+
+**Casado en el extranjero** → clave `MarriedAbroad`. Lleva cónyuge pero **NO** lleva fila de régimen
+patrimonial: un acta extranjera no lo consigna y asentarlo sería inventarlo. En `page.js` son dos
+condiciones distintas (`hasSpouse` vs `showsRegime`); no las vuelvas a fusionar.
+
+**El deletreo solo corre sobre identificadores.** `esIdentificador()` en `notarial.js` exige forma
+estricta donde existe (RFC 12-13, CURP 18, CLABE, ABA, SWIFT, SSN) y, para el resto, sin espacios y
+con al menos un dígito. Así un `rfc:"Pendiente homoclave (Tramitado en SAT GDL)"` ya no produce
+`"(pe, e, ene, de, i, e, e…"`: simplemente no genera su fila "en letra".
 
 ## Contrato del API
 - `POST /api/generate`, body = JSON, devuelve `.docx` (attachment `GENERALES.docx`). `lang` default `'es'`.
@@ -94,4 +122,7 @@ Dos documentos del MISMO formulario, cada uno con su botón:
 - Boundary: la app genera el docx; **el submit/firma es humano**. La IA no teclea en portal bancario vivo.
 
 ## Estado
-- Última: `7252dd3` (fix de género). `main` sincronizado con origin. Sin cambios pendientes.
+- **22-ago-2026: 6 commits locales SIN PUSH** — gitignore de drivers, desacople del builder,
+  y los tickets T-G1 / T-G2 / T-G3 levantados desde el expediente Veneros. Build y pruebas de
+  runtime OK en cada uno. `main` está adelante de `origin/main`; **el push lo dispara Rolo**
+  (push a main = producción, Protocolo Castle).
