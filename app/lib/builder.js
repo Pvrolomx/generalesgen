@@ -7,6 +7,8 @@
 //
 // Exporta:
 //   buildDocument(data, lang)   → el Document de docx, listo para Packer
+//   collectCatalogWarnings(data) → claves de catálogo inválidas, para avisar
+//                                  en corridas headless antes de empaquetar
 import {
   Document, Paragraph, TextRun, Table, TableRow, TableCell,
   AlignmentType, BorderStyle, WidthType, ShadingType, VerticalAlign,
@@ -395,10 +397,57 @@ const GENDERED_OCCUPATION = {
   Retired:    { M:{es:'Jubilado',en:'Retired',fr:'Retraité'},     F:{es:'Jubilada',en:'Retired',fr:'Retraitée'} },
   Unemployed: { M:{es:'Desempleado',en:'Unemployed',fr:'Sans emploi'}, F:{es:'Desempleada',en:'Unemployed',fr:'Sans emploi'} },
 }
-function resolveValue(value, lang, sexo) {
+// ─── CATÁLOGOS CERRADOS (validación) ─────────────────────────────────
+// Campos cuyo valor DEBE ser una clave del catálogo. Un valor fuera de la lista
+// es casi siempre una clave mal escrita ('SepBienes' por 'SepProp'), y antes se
+// imprimía CRUDA en el documento sin aviso alguno.
+// ⚠ maritalStatus y occupation NO van aquí a propósito: ahí el texto libre es un
+// workaround sancionado ('Casado en el extranjero', 'Jubilada', 'Trabajador
+// independiente') y debe seguir imprimiéndose tal cual.
+const CLOSED_CATALOGS = {
+  maritalRegime: ['SepProp', 'CommProp'],
+  idType:        ['INE', 'Passport', 'License', 'Resident'],
+  legalStatus:   ['Tourist', 'RT', 'RP'],
+  sexo:          ['M', 'F'],
+}
+// Sentinela: el valor marcado se imprime resaltado (ver valueRunStyle).
+const UNRESOLVED_MARK = '⚠'
+const UNRESOLVED_NOTE = {
+  es: 'VALOR NO RECONOCIDO — REVISAR',
+  en: 'UNRECOGNIZED VALUE — REVIEW',
+  fr: 'VALEUR NON RECONNUE — À VÉRIFIER',
+}
+function flagUnresolved(value, lang) {
+  return `${UNRESOLVED_MARK} ${value} (${UNRESOLVED_NOTE[lang] ?? UNRESOLVED_NOTE.es})`
+}
+// Estilo del run de valor: lo marcado sale en rojo, negritas y resaltado, para
+// que sea imposible entregar el documento sin verlo.
+function valueRunStyle(value, normalColor = '111111') {
+  const flagged = String(value).startsWith(UNRESOLVED_MARK)
+  return flagged
+    ? { color: 'C00000', bold: true, highlight: 'yellow' }
+    : { color: normalColor }
+}
+// Barrido previo al armado: devuelve la lista de campos con clave inválida.
+// Lo usa la ruta API para avisar por consola y por header, y lo pueden usar los
+// drivers headless, donde nadie está mirando el documento.
+export function collectCatalogWarnings(data) {
+  const out = []
+  for (const [field, allowed] of Object.entries(CLOSED_CATALOGS)) {
+    const v = String(data?.[field] ?? '').trim()
+    if (v && !allowed.includes(v)) {
+      out.push(`${field}="${v}" no es una clave válida (esperado: ${allowed.join(' | ')})`)
+    }
+  }
+  return out
+}
+function resolveValue(value, lang, sexo, field) {
   if (value == null) return ''
   const v = String(value).trim()
   if (!v) return ''
+  // Catálogo cerrado: si la clave no existe, se marca en vez de pasar cruda.
+  const allowed = field && CLOSED_CATALOGS[field]
+  if (allowed && !allowed.includes(v)) return flagUnresolved(v, lang)
   // Gendered concordance when sexo is known (marital status + occupation).
   if (sexo === 'M' || sexo === 'F') {
     const g = (GENDERED_MARITAL[v] || GENDERED_OCCUPATION[v])?.[sexo]
@@ -583,8 +632,8 @@ function fieldRow(label, value, shade) {
             text: isEmpty ? ' ' : String(value),
             font: FONT,
             size: 18,
-            color: isEmpty ? 'CCCCCC' : '111111',
             italics: isEmpty,
+            ...(isEmpty ? { color: 'CCCCCC' } : valueRunStyle(value)),
           })],
         })],
       }),
@@ -622,7 +671,8 @@ function subFieldRow(label, value) {
           spacing: { before: 0, after: 0 },
           children: [new TextRun({
             text: String(value),
-            font: FONT, size: 17, color: '111111',
+            font: FONT, size: 17,
+            ...valueRunStyle(value),
           })],
         })],
       }),
@@ -708,11 +758,11 @@ export function buildDocument(data, lang) {
     if (!ms || !String(ms).trim()) return
     pushMain(TT('maritalStatus'), resolveValue(ms, lang, data.sexo))
     const isMarried = ms === 'Married' || ms === 'CommonLaw'
-    if (isMarried) pushSub(subFieldRow(TT('regimen'), resolveValue(data.maritalRegime || '', lang, data.sexo)))
+    if (isMarried) pushSub(subFieldRow(TT('regimen'), resolveValue(data.maritalRegime || '', lang, data.sexo, 'maritalRegime')))
     pushSub(subFieldRow(TT('nombreConyuge'), data.spouseName || ''))
   }
   const idGroup = (pushMain, pushSub) => {
-    const idType = resolveValue(data.idType || '', lang, data.sexo)
+    const idType = resolveValue(data.idType || '', lang, data.sexo, 'idType')
     const combined = [idType, data.idNumber || ''].map(v => String(v).trim()).filter(Boolean).join('  ')
     const subs = [
       subFieldRow(TT('emision'), data.idIssued || ''),
@@ -727,7 +777,7 @@ export function buildDocument(data, lang) {
     const isForeign = !!data.nationality && data.nationality !== 'Mexicana'
     const ls = data.legalStatus
     if (!isForeign || !ls || !String(ls).trim()) return
-    pushMain(TT('condMigratoria'), resolveValue(ls, lang, data.sexo))
+    pushMain(TT('condMigratoria'), resolveValue(ls, lang, data.sexo, 'legalStatus'))
     pushSub(subFieldRow(TT('numDocumento'), data.migraDocNumber || ''))
   }
   const phoneGroup = (pushMain, pushSub) => {
@@ -780,7 +830,7 @@ export function buildDocument(data, lang) {
     ]
     for (const [key, val, isEnum] of spec) {
       if (!val || !String(val).trim()) continue
-      pushMain(TT(key), isEnum ? resolveValue(val, lang, data.sexo) : String(val))
+      pushMain(TT(key), isEnum ? resolveValue(val, lang, data.sexo, key) : String(val))
     }
   }
   // Client banking details — one row per field, empties skipped.
@@ -863,7 +913,7 @@ export function buildDocument(data, lang) {
           : (data[key] || '')
         const raw = key === 'idIssuingAuth'
           ? normalizeAuthority(rawVal)
-          : resolveValue(rawVal, lang, data.sexo)
+          : resolveValue(rawVal, lang, data.sexo, key)
         pushMain(label, raw)
         // Canónico: debajo del dato crudo, su forma deletreada/en letra, lista
         // para copiarse al proyecto de escritura sin volver a teclearla.
